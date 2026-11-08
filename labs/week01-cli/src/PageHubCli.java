@@ -8,7 +8,7 @@ import java.util.Scanner;
  * 已知限制（故意保留，后面几周解决）：
  * 1. 数据只存在内存，退出即丢失 —— W3 用文件 IO 持久化。
  * 2. 用数组下标当编号，删除后编号会变化 —— W2 用 Post 对象 + 唯一 ID。
- * 3. 不支持编辑、标签、图片 —— 后续逐步添加。
+ * 3. 不支持标签、图片 —— 后续逐步添加。
  */
 public class PageHubCli {
 
@@ -37,11 +37,12 @@ public class PageHubCli {
                 case "2" -> listPosts();
                 case "3" -> search(scanner);
                 case "4" -> deletePost(scanner);
-                case "5" -> {
+                case "5" -> editPost(scanner);
+                case "6" -> {
                     running = false;
                     System.out.println("\n已退出。数据只保存在内存里，下次见！");
                 }
-                default -> System.out.println("无效选项，请输入 1-5。");
+                default -> System.out.println("无效选项，请输入 1-6。");
             }
         }
 
@@ -62,7 +63,8 @@ public class PageHubCli {
         System.out.println("2. 查看全部");
         System.out.println("3. 搜索");
         System.out.println("4. 删除");
-        System.out.println("5. 退出");
+        System.out.println("5. 编辑");
+        System.out.println("6. 退出");
     }
 
     private static void publish(Scanner scanner) {
@@ -168,6 +170,47 @@ public class PageHubCli {
         count--;
 
         System.out.println("已删除 #" + id + "。");
+    }
+
+    private static void editPost(Scanner scanner) {
+        if (count == 0) {
+            System.out.println("还没有笔记可编辑。");
+            return;
+        }
+
+        listPosts();
+        String input = readRequired(scanner, "要编辑的编号（输入 0 取消）：");
+
+        int id;
+        try {
+            id = Integer.parseInt(input);
+        } catch (NumberFormatException e) {
+            System.out.println("编号必须是数字。");
+            return;
+        }
+
+        if (id == 0) {
+            System.out.println("已取消。");
+            return;
+        }
+        if (id < 1 || id > count) {
+            System.out.println("编号不存在。");
+            return;
+        }
+
+        // 直接回车（空串）表示保留原值，所以这里用 readLine 而不是 readRequired。
+        int index = id - 1;
+        String newTitle = readLine(scanner, "新标题（回车保留「" + titles[index] + "」）：");
+        String newContent = readLine(scanner, "新正文（回车保留原文）：");
+
+        if (!newTitle.isBlank()) {
+            titles[index] = newTitle;
+        }
+        if (!newContent.isBlank()) {
+            contents[index] = newContent;
+        }
+
+        System.out.println("已更新 #" + id + "。");
     }
 
     private static String preview(String text) {
