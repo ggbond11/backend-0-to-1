@@ -1,0 +1,95 @@
+# PageHub / 页间
+
+> 把学到的东西，写成能被看见的页面。
+
+一个从 0 到 1 的学习型内容社区：注册登录、发布图文笔记、评论点赞、关注作者、关注流、热榜、搜索、通知、管理后台。
+
+这个仓库同时是：
+
+- 我的后端学习记录；
+- 一个可以上线、可以写进简历的完整项目；
+- 公众号/小红书「从 0 到 1 做内容社区」系列的素材库。
+
+## 当前进度
+
+- [x] W0 环境准备（JDK 21 / Git / 项目结构）
+- [x] W1 Java 基础语法 + CLI v0.1（发布、列表、搜索、删除）
+- [ ] W2 面向对象重构（Post 类、List、编辑）
+- [ ] W3 集合、异常、文件 IO（JSON 持久化）
+- [ ] W4 并发入门 + CLI v1.0
+- [ ] W5–8 网络 / 操作系统 / MySQL / 数据结构
+- [ ] W9–12 Spring Boot + MySQL + Redis + JWT
+- [ ] W13–16 Docker + CI/CD + 上线
+- [ ] W17–20 Feed / 热榜 / 通知 / 搜索 / 监控
+- [ ] W21–24 压测、优化、文档、演示
+
+## 快速开始
+
+```bash
+# 1. 加载 JDK（当前机器的 JDK 未加入系统 PATH）
+source scripts/java-env.sh
+
+# 2. 运行第一周的 CLI
+cd labs/week01-cli
+./run.sh
+```
+
+不想用脚本的话，手动编译：
+
+```bash
+mkdir -p out
+javac -encoding UTF-8 -d out src/PageHubCli.java
+java -cp out PageHubCli
+```
+
+## 目录结构
+
+```text
+pagehub/
+├── docs/
+│   ├── roadmap.md          # 24 周学习路线
+│   ├── product-spec.md     # 最终项目规格
+│   ├── week-01.md          # 第 1 周学习笔记
+│   └── learning-log.md     # 每日/每周学习日志
+├── labs/
+│   └── week01-cli/         # 第 1 周：数组版内容管理器
+├── scripts/
+│   └── java-env.sh         # 本机 JDK 环境
+└── README.md
+```
+
+后面的 `backend/`（Spring Boot）、`frontend/`（Vue 3）、`deploy/`（Docker/Nginx）会在对应阶段加入。
+
+## 项目路线
+
+| 阶段 | 时间 | 产出 |
+|---|---|---|
+| Java 与编程思维 | W0–4 | 命令行版内容管理器 |
+| 计算机基础 | W5–8 | 手写 HTTP Server + 只读 Feed |
+| Web 后端 | W9–12 | Spring Boot 核心 API |
+| 工程化上线 | W13–16 | 公网 HTTPS + Docker + CI |
+| 社区能力 | W17–20 | 关注流、热榜、通知、搜索、监控 |
+| 项目打磨 | W21–24 | 压测、优化、文档、演示 |
+
+详细计划见 [docs/roadmap.md](docs/roadmap.md)，最终功能与验收标准见 [docs/product-spec.md](docs/product-spec.md)。
+
+## 每周节奏
+
+- 周二–周五：每天 1.5h，45min 输入 + 45min 编码
+- 周六：3–4h 推进项目
+- 周日：2–3h 写文章、做图、复盘
+- 每周至少 4 天有 commit
+
+## 学习原则
+
+1. 只学一个技术栈，6 个月内不换。
+2. 每 2 周必须有一个能运行的产物。
+3. 学 1 小时，至少写 1 小时代码。
+4. 每周输出 1 篇公众号 + 2 篇小红书；讲不清就是没学会。
+5. 先跑起来，再求理解；先单体，再微服务。
+
+## 联系与更新
+
+- 公众号：待填写
+- 小红书：待填写
+- 更新频率：每周日

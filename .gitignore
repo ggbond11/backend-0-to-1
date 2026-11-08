@@ -1,0 +1,26 @@
+# macOS
+.DS_Store
+
+# Java
+out/
+*.class
+target/
+*.jar
+!.mvn/wrapper/maven-wrapper.jar
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# Node
+node_modules/
+dist/
+
+# 环境与日志
+.env
+*.log
+logs/
+
+# 本地数据
+data/
