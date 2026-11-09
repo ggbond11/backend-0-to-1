@@ -69,3 +69,36 @@ The method editPost(Scanner) is undefined for the type PageHubCli
 - 把三个平行数组重构成 `Post` 类 + `List<Post>`。
 - 用自增 `nextId` 生成稳定 ID，删除后不再复用/改变编号。
 - 把业务逻辑从 `PageHubCli` 抽到 `PostService`。
+
+## 2026-11-09｜W2 重构完成
+
+### 做了什么
+
+- 新增 `Post`：private 字段、构造方法、getter、`update`、`preview`。
+- 新增 `PostService`：`List<Post>`、`nextId`、create/findAll/findById/search/update/delete/count。
+- `PageHubCli` 不再持有数组和 `count`，只负责菜单、输入输出、调用 Service。
+- `findAll` 返回 `List.copyOf(posts)`，避免外部修改内部集合。
+- 删除改成 `posts.remove(post)`，绕开 `remove(int)` 的下标歧义。
+- 冒烟测试加入关键场景：发布 A/B → 删除 A → 发布 C，C 的 id 必须是 3。
+
+### 结果
+
+- `./smoke-test.sh` 通过。
+- 删除 id=1 后，B 仍是 #2；新发布的 C 是 #3，ID 稳定。
+- 编辑 id=2 仍然改的是 B，没有串号。
+
+### 设计上做对的地方
+
+- `Post` 不依赖 `Scanner`，`PostService` 不打印，`PageHubCli` 不直接操作集合。
+- 「空回车保留原值」留在界面层翻译，`Post.update` 只负责赋值。
+- `parseId` 返回 `Long`，调用方先判 null，避免拆箱空指针。
+
+### 小尾巴
+
+- 编辑时标题和正文都直接回车，仍会打印「已更新」。可以加 `changed` 标记，改为「未修改」。
+- `editPost` 先 `findById` 再 `service.update`，查了两次；数据量小无所谓，后面可以合并。
+
+### 下一步
+
+- W3：`PostStorage` 把 `List<Post>` 写到文件，启动时读回来。
+- 重点：try-with-resources、`IOException`、原子写入、重启后 `nextId = maxId + 1`。
