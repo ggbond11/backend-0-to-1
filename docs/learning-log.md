@@ -102,3 +102,29 @@ The method editPost(Scanner) is undefined for the type PageHubCli
 
 - W3：`PostStorage` 把 `List<Post>` 写到文件，启动时读回来。
 - 重点：try-with-resources、`IOException`、原子写入、重启后 `nextId = maxId + 1`。
+
+## 2026-11-09｜W3 文件持久化完成
+
+### 做了什么
+
+- 新增 `StorageException`：继承 `RuntimeException`，保留 `cause`。
+- 新增 `PostStorage`：`load()` / `save()`，UTF-8 + Base64 + TSV，`split("\t", -1)` 保留空字段。
+- `save()` 先写 `.tmp` 再 `ATOMIC_MOVE`，不支持原子移动时退回 `REPLACE_EXISTING`。
+- `PostService` 构造时 `storage.load()`，`nextId = max(id) + 1`；create/update/delete 之后立刻 `save`。
+- `PageHubCli` 用 `-Dpagehub.data` 定位数据文件，启动失败和保存失败都在最外层捕获，只打一行提示。
+- 冒烟测试改成 4 个独立 `java` 进程模拟 3 次重启，数据文件放 `out/` 下的 `mktemp` 目录。
+
+### 结果
+
+- `./smoke-test.sh` 通过：重启后 2 条还在；删除 #1 后重启，B 仍是 #2，新发的 C 是 #3。
+- 父目录不存在时第一次保存会自动创建；损坏文件提示「第 2 行格式错误」，不打印堆栈。
+- 手动验证正文里的制表符和引号经 Base64 往返后完好。
+
+### 想清楚的一处取舍
+
+保存失败时内存已改、磁盘没改。因为进程马上就要退出，内存状态随之消失，所以 W3 不回滚、不重试，直接报错退出。真实服务不退出，就必须先落库再改内存，或者保存失败回滚内存。
+
+### 小尾巴
+
+- 每次改动都全量重写文件，O(n) 写放大，数据量大了要换数据库。
+- 编辑的「都回车＝没改」仍然会打印「已更新」；可以和上面一起在 W4 处理。

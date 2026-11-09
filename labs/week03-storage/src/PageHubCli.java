@@ -1,31 +1,62 @@
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Scanner;
 
 /**
- * PageHub CLI v0.2
+ * PageHub CLI v0.3
  *
- * 第二周：把 W1 的「三个平行数组 + 一堆 static 方法」重构成三层。
+ * 第三周：在 W2 的三层上再加一层存储，让数据活过进程退出。
  *
  *   PageHubCli（界面层）  —— 菜单、输入、输出
  *        ↓ 调用
- *   PostService（业务层） —— 增删改查、分配 ID
+ *   PostService（业务层） —— 增删改查、分配 ID、改完就存
  *        ↓ 管理
- *   List<Post>（数据层）  —— 一条笔记就是一个对象
+ *   PostStorage（存储层） —— 文件 ↔ List&lt;Post&gt;，UTF-8 + Base64 + 原子写入
+ *        ↓
+ *   data/posts.db
  *
  * 已知限制（故意保留，后面几周解决）：
- * 1. 数据只存在内存，退出即丢失 —— W3 用文件 IO 持久化。
+ * 1. 全量重写整个文件，数据量大时效率低 —— W9 接数据库。
  * 2. 不支持标签、图片 —— 后续逐步添加。
  */
 public class PageHubCli {
 
     private static final int PREVIEW_LENGTH = 24;
 
-    private static final PostService service = new PostService();
+    // 默认数据文件；冒烟测试用 -Dpagehub.data=... 指向临时文件，避免污染真实数据。
+    private static final String DEFAULT_DATA_FILE = "data/posts.db";
+
+    // 不再是 final：存储初始化失败时根本不会有 service。
+    private static PostService service;
+    private static Path dataFile;
 
     public static void main(String[] args) {
+        dataFile = Path.of(System.getProperty("pagehub.data", DEFAULT_DATA_FILE));
+
+        try {
+            service = new PostService(new PostStorage(dataFile));
+        } catch (StorageException e) {
+            System.err.println("启动失败：" + e.getMessage());
+            System.exit(1);
+            return;
+        }
+
         Scanner scanner = new Scanner(System.in);
         printWelcome();
 
+        try {
+            runMenuLoop(scanner);
+        } catch (StorageException e) {
+            // 保存失败时内存和磁盘已经不一致，继续操作只会更乱 —— 直接退出。
+            System.err.println("保存失败：" + e.getMessage());
+            System.err.println("本次改动可能没有落盘，请检查目录权限后重试。");
+            System.exit(1);
+        } finally {
+            scanner.close();
+        }
+    }
+
+    private static void runMenuLoop(Scanner scanner) {
         boolean running = true;
         while (running) {
             printMenu();
@@ -39,18 +70,16 @@ public class PageHubCli {
                 case "5" -> editPost(scanner);
                 case "6" -> {
                     running = false;
-                    System.out.println("\n已退出。数据只保存在内存里，下次见！");
+                    System.out.println("\n已退出。数据已保存在 " + dataFile + "，下次见！");
                 }
                 default -> System.out.println("无效选项，请输入 1-6。");
             }
         }
-
-        scanner.close();
     }
 
     private static void printWelcome() {
         System.out.println("========================================");
-        System.out.println("  PageHub CLI v0.2");
+        System.out.println("  PageHub CLI v0.3");
         System.out.println("  把学到的东西，写成能被看见的页面。");
         System.out.println("========================================");
     }

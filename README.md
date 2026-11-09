@@ -16,8 +16,8 @@
 - [x] W1 初版：CLI v0.1 跑通（发布、列表、搜索、删除）
 - [x] W1 练习：编辑功能
 - [x] W2 面向对象重构（Post、PostService、List、稳定 ID）
-- [ ] W3 文件持久化（PostStorage、原子写入、异常处理）
-- [ ] W4 并发入门 + CLI v1.0
+- [x] W3 文件持久化（PostStorage、原子写入、异常处理）
+- [ ] W4 并发入门 + CLI v1.0（线程池批量导入、线程安全、jar）
 - [ ] W5–8 网络 / 操作系统 / MySQL / 数据结构
 - [ ] W9–12 Spring Boot + MySQL + Redis + JWT
 - [ ] W13–16 Docker + CI/CD + 上线
