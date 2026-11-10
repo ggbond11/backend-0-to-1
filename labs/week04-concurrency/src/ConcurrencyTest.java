@@ -15,13 +15,16 @@ import java.util.concurrent.Future;
 /**
  * 并发测试：THREADS 个线程 × PER_THREAD 条，全部同时起跑。
  *
- * 检查四件事：
+ * 检查五件事：
  *   1. count() == 总数；
  *   2. ID 不重复；
  *   3. 最小 ID = 1，最大 ID = 总数；
- *   4. 重新 new PostService(storage) 之后还是总数（落盘没丢）。
+ *   4. 重新 new PostService(storage) 之后还是总数（落盘没丢）；
+ *   5. 没有残留 .tmp 文件。
  *
- * 这里故意用未加锁的 PostService 跑，用来观察共享状态被并发踩坏的样子。
+ * 用来验证加锁后的 PostService：8 个线程同时 create，共享状态不会被踩坏。
+ * 注意这里走的是「每条 create 都 save」的慢路径；
+ * 批量导入的 createAll 路径由 BatchImporter 的测试覆盖。
  * 失败信息全部收集后一起打印，避免第一个异常就把画面刷没了。
  *
  * 用法：java -cp out ConcurrencyTest [线程数] [每线程条数]
