@@ -3,6 +3,7 @@
 
 # Java
 out/
+build/
 *.class
 target/
 *.jar

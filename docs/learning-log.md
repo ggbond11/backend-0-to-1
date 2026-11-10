@@ -128,3 +128,27 @@ The method editPost(Scanner) is undefined for the type PageHubCli
 
 - 每次改动都全量重写文件，O(n) 写放大，数据量大了要换数据库。
 - 编辑的「都回车＝没改」仍然会打印「已更新」；可以和上面一起在 W4 处理。
+
+## 2026-11-10｜W4 并发导入与 CLI v1.0
+
+### 做了什么
+
+- `BatchImporter`：顺序版、`importConcurrent`（并行解析 + 主线程一次写盘）、`importConcurrentBatched`（多线程各自写盘）三个版本。
+- `PostService`：`createAll` 批量保存 + 所有读写方法 `synchronized`。
+- `createAll` 改成「先算好 → 存成功 → 再提交内存」，保存失败时不脏内存、不吃 ID。
+- `CreateAllAtomicTest`：用可切换失败的 `PostStorage` 子类验证失败原子性。
+- `ImportBenchmark`：三种导入方式对比；`build.sh` 打 `pagehub-cli.jar`；菜单 7 接批量导入。
+
+### 结果
+
+- `ConcurrencyTest` 8×100 连续 10 次全绿；`CreateAllAtomicTest` 9 项断言全过；`smoke-test.sh` 通过。
+- 10000 行导入：逐条 `create` 8660 ms（写盘 10000 次）→ 并行解析 + 一次写盘 10 ms（写盘 1 次）。
+
+### 学到的两件事
+
+1. **先改内存再存盘，失败就会留下半批脏数据。** 失败路径要单独设计：用局部变量推演，等落盘成功再提交 `posts` 和 `nextId`。
+2. **并发不一定更快。** 逐条 `create` 慢一个数量级；后两个版本都在 10 ms 量级，单次运行分不出 1 次和 4 次写盘。真正的结论是：把 N 次写盘降到常数次，而不是线程越多越快。锁里含 IO 时，线程只是在排队。
+
+### 踩到的坑
+
+- `jar -C dir` 只对紧随其后的一个文件生效，逐个列类名又漏掉了嵌套 record（`BatchImporter$ParseResult`）→ 改成「排除测试类后整目录打包」，并且编译到 `build/`，避免把 `out/` 里的 `.db` 打进 jar。

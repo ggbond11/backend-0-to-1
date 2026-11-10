@@ -17,7 +17,7 @@
 - [x] W1 练习：编辑功能
 - [x] W2 面向对象重构（Post、PostService、List、稳定 ID）
 - [x] W3 文件持久化（PostStorage、原子写入、异常处理）
-- [ ] W4 并发入门 + CLI v1.0（线程池批量导入、线程安全、jar）
+- [x] W4 并发入门 + CLI v1.0（线程池批量导入、线程安全、jar）
 - [ ] W5–8 网络 / 操作系统 / MySQL / 数据结构
 - [ ] W9–12 Spring Boot + MySQL + Redis + JWT
 - [ ] W13–16 Docker + CI/CD + 上线
@@ -30,9 +30,12 @@
 # 1. 加载 JDK（当前机器的 JDK 未加入系统 PATH）
 source scripts/java-env.sh
 
-# 2. 运行第一周的 CLI
+# 2. 运行第一周的 CLI（最新版在 labs/week04-concurrency）
 cd labs/week01-cli
 ./run.sh
+
+# 最新版：CLI v1.0，带批量导入
+# cd labs/week04-concurrency && ./run.sh
 ```
 
 不想用脚本的话，手动编译：
@@ -50,10 +53,13 @@ pagehub/
 ├── docs/
 │   ├── roadmap.md          # 24 周学习路线
 │   ├── product-spec.md     # 最终项目规格
-│   ├── week-01.md          # 第 1 周学习笔记
+│   ├── week-01.md ~ week-04.md  # 各周讲义
 │   └── learning-log.md     # 每日/每周学习日志
 ├── labs/
-│   └── week01-cli/         # 第 1 周：数组版内容管理器
+│   ├── week01-cli/         # 第 1 周：数组版内容管理器
+│   ├── week02-oop/         # 第 2 周：面向对象重构
+│   ├── week03-storage/     # 第 3 周：文件持久化
+│   └── week04-concurrency/ # 第 4 周：并发导入 + CLI v1.0
 ├── scripts/
 │   └── java-env.sh         # 本机 JDK 环境
 └── README.md

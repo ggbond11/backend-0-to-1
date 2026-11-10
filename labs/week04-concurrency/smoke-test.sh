@@ -54,6 +54,16 @@ if [ -e "$DATA.tmp" ]; then
   exit 1
 fi
 
+# 菜单 7：批量导入（并行解析 + 一次写盘），重启后仍在
+IMPORT_DATA="$DATA_DIR/import/posts.db"
+out5=$(printf '7\nsamples/import-sample.tsv\n4\n6\n' | java -Dpagehub.data="$IMPORT_DATA" -cp out PageHubCli)
+echo "$out5" | grep -q "成功 8 条"
+echo "$out5" | grep -q "失败 0 条"
+
+out6=$(printf '2\n6\n' | java -Dpagehub.data="$IMPORT_DATA" -cp out PageHubCli)
+echo "$out6" | grep -q "共 8 条笔记"
+echo "$out6" | grep -q "#1  Redis 缓存入门"
+
 # 损坏文件：启动应提示行号，而不是甩一堆堆栈
 printf '# PageHub v1\n1\tonly-two-fields\n' > "$BROKEN"
 if err=$(printf '6\n' | java -Dpagehub.data="$BROKEN" -cp out PageHubCli 2>&1 >/dev/null); then
@@ -66,5 +76,34 @@ if echo "$err" | grep -q "Exception"; then
   echo "❌ 不应该把原始堆栈打给用户"
   exit 1
 fi
+
+# 默认导入文件不能只靠当前工作目录：从 pagehub 根目录启动也要能找到 samples/
+LAB_DIR="$PWD"
+out7=$(cd ../.. && printf '7\n\n\n6\n' \
+  | java -Dpagehub.data="$LAB_DIR/$DATA_DIR/other-cwd/posts.db" -cp labs/week04-concurrency/out PageHubCli)
+echo "$out7" | grep -q "成功 8 条"
+
+# 管道输入提前结束：应该干净退出，而不是抛 NoSuchElementException
+eofout=$(printf '7\n' | java -Dpagehub.data="$DATA_DIR/eof/posts.db" -cp out PageHubCli 2>&1)
+echo "$eofout" | grep -q "输入已结束"
+if echo "$eofout" | grep -q "Exception"; then
+  echo "❌ 输入结束不应该抛异常"
+  exit 1
+fi
+
+# 打 jar：只装生产类，不能混进 out/ 里的测试数据和测试类
+./build.sh > /dev/null
+
+if jar tf pagehub-cli.jar | grep -qE '\.(db|tsv)$'; then
+  echo "❌ jar 里混进了测试数据"
+  exit 1
+fi
+if jar tf pagehub-cli.jar | grep -qE 'ConcurrencyTest|CreateAllAtomicTest|ImportBenchmark'; then
+  echo "❌ jar 里混进了测试类"
+  exit 1
+fi
+
+jarout=$(printf '6\n' | java -Dpagehub.data="$DATA_DIR/jar/posts.db" -jar pagehub-cli.jar)
+echo "$jarout" | grep -q "PageHub CLI v1.0"
 
 echo "✅ smoke test passed"

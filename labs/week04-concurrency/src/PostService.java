@@ -34,29 +34,53 @@ public class PostService {
                 .orElse(0) + 1;
     }
 
+    /**
+     * 单条创建：走的是和批量创建同一条路径，失败时内存不会被弄脏。
+     */
     public synchronized Post create(String title, String content, String author) {
-        Post post = new Post(nextId++, title, content, author);
-        posts.add(post);
-        storage.save(posts);
-        return post;
+        return createAll(List.of(new NewPost(title, content, author))).get(0);
     }
 
     /**
-     * 批量创建：先把所有条目加进内存，最后只存一次盘。
+     * 批量创建：先算好新列表 → 保存成功 → 才提交内存。
      *
-     * 导入 1000 条从「写 1000 次文件」变成「写 1 次」，
-     * 这才是这一周最大的性能收益 —— 比加线程管用。
+     * 顺序很重要。如果像 W3 那样边往 posts 里加边保存：
+     *   posts.add(...)     ← 内存已经变了
+     *   storage.save(...)  ← 这里抛异常
+     * 调用方会看到「导入失败」，但 list 里已经能查到这批数据，
+     * 下一次任意一次成功的保存还会把它们写进磁盘，失败批次消耗的 ID 也回不来。
+     *
+     * 现在的做法是「磁盘全成或全败」升级成「内存也全成或全败」：
+     *   1. 用局部变量 id 推演新 ID，不动 nextId；
+     *   2. 拼出「保存后的完整列表」next，不动 posts；
+     *   3. 保存成功后才 posts.addAll + 提交 nextId。
+     *
+     * 代价是每次保存都要复制一份完整列表（O(n) 内存），可接受；
+     * 想省掉这份复制，就得让存储层支持追加，那是 W9 接数据库的事。
      */
     public synchronized List<Post> createAll(List<NewPost> newPosts) {
-        List<Post> created = new ArrayList<>();
+        List<Post> created = new ArrayList<>(newPosts.size());
 
+        // 先推演 ID，nextId 保持不动，失败时不用回滚。
+        long id = nextId;
         for (NewPost newPost : newPosts) {
-            Post post = new Post(nextId++, newPost.title(), newPost.content(), newPost.author());
-            posts.add(post);
-            created.add(post);
+            created.add(new Post(id++, newPost.title(), newPost.content(), newPost.author()));
         }
 
-        storage.save(posts);
+        if (created.isEmpty()) {
+            return created;
+        }
+
+        // 拼出「保存后的完整列表」，此时 posts / nextId 都还是原样。
+        List<Post> next = new ArrayList<>(posts.size() + created.size());
+        next.addAll(posts);
+        next.addAll(created);
+
+        storage.save(next); // 抛异常就到此为止，内存保持原样
+
+        // 只有落盘成功，才提交内存状态。
+        posts.addAll(created);
+        nextId = id;
         return created;
     }
 

@@ -151,6 +151,10 @@ public ImportResult importConcurrent(Path file, PostService service, int threads
 }
 ```
 
+> 这是第一版：一行一个 Future。最终实现见 `BatchImporter.importConcurrent`：
+> 先把行切成 `threads` 块，只提交 `threads` 个解析任务，按块序合并，再由主线程调用一次 `createAll`。
+> 一行一个 Future 在 1000 行时，任务提交和调度开销就可能超过解析本身。
+
 ### 4.1 为什么要 `future.get()`
 
 `submit` 只是把任务丢进队列，方法立刻返回。  
@@ -225,6 +229,10 @@ public synchronized List<Post> createAll(List<NewPost> newPosts) {
 
 `BatchImporter` 先把文件解析成 `List<NewPost>`，再调用一次 `createAll`。  
 这样 1000 条只写一次文件，而不是 1000 次。
+
+> 注意：上面是最初版本，先 `posts.add` 再 `save`。最终版把顺序反过来：
+> 先用局部变量推演 ID、拼出 `next` 列表，`storage.save(next)` 成功后才提交 `posts` 和 `nextId`。
+> 否则保存失败会留下「导入失败，但内存里多出 N 条」的脏状态。见 `CreateAllAtomicTest`。
 
 ### Step 2：加锁，解决竞争
 
@@ -361,11 +369,32 @@ set -e
 cd "$(dirname "$0")"
 source ../../scripts/java-env.sh > /dev/null 2>&1
 
-mkdir -p out
-javac -encoding UTF-8 -d out src/*.java
-jar --create --file pagehub-cli.jar --main-class PageHubCli -C out .
+# 编译到独立目录，避免把 out/ 里的测试 .db / .tsv 打进 jar
+BUILD_DIR=build/classes
+rm -rf "$BUILD_DIR"
+mkdir -p "$BUILD_DIR"
+
+# 只编译生产类，测试类和基准类留在外面
+PROD_SOURCES=()
+for file in src/*.java; do
+  case "$file" in
+    *Test.java | *Benchmark.java) continue ;;
+  esac
+  PROD_SOURCES+=("$file")
+done
+
+javac -encoding UTF-8 -d "$BUILD_DIR" "${PROD_SOURCES[@]}"
+
+OUT_JAR="$PWD/pagehub-cli.jar"
+(
+  cd "$BUILD_DIR"
+  jar --create --file "$OUT_JAR" --main-class PageHubCli .
+)
 echo "built pagehub-cli.jar"
 ```
+
+> 不要直接 `jar -C out .`：`out/` 里混着测试生成的 `concurrency-*.db`、`benchmark-*.tsv`，
+> 会被一起打进 jar。打包前先确认 `jar tf pagehub-cli.jar` 里没有 `.db` / `.tsv` / `*Test.class`。
 
 运行：
 
@@ -380,14 +409,27 @@ java -jar pagehub-cli.jar
 
 ## 10. 验收标准
 
-- [ ] `BatchImporter` 有顺序版和并发版。
-- [ ] `PostService.createAll` 批量保存，1000 条只写一次文件。
-- [ ] `PostService` 的读写方法线程安全。
-- [ ] `ConcurrencyTest`：8 × 100，数量 800、ID 唯一、重启后 800，连续 10 次通过。
-- [ ] CLI 菜单 7 能导入 `samples/import-sample.tsv` 并打印耗时。
-- [ ] `build.sh` 能打出 `pagehub-cli.jar`，`java -jar` 能运行。
-- [ ] 冒烟测试覆盖批量导入 + 重启 + jar。
-- [ ] 没有残留 `.tmp` 文件。
+- [x] `BatchImporter` 有顺序版、并行解析版和多线程各自写盘版。
+- [x] `PostService.createAll` 批量保存，1000 条只写一次文件。
+- [x] `PostService` 的读写方法线程安全。
+- [x] `ConcurrencyTest`：8 × 100，数量 800、ID 唯一、重启后 800，连续 10 次通过。
+- [x] CLI 菜单 7 能导入 `samples/import-sample.tsv` 并打印耗时。
+- [x] `build.sh` 能打出 `pagehub-cli.jar`，`java -jar` 能运行。
+- [x] 冒烟测试覆盖批量导入 + 重启 + jar。
+- [x] 没有残留 `.tmp` 文件。
+
+### 验收结果（2026-11-10）
+
+- `CreateAllAtomicTest`：9 项断言全过（失败后内存 1 条、磁盘 1 条、下一个 ID 仍是 2）。
+- `ConcurrencyTest`：连续 10 次全绿；800 条、ID 1~800、0 线程异常、重启后 800。
+- `smoke-test.sh`：通过；覆盖增删改查、菜单 7 导入 8 条、损坏文件、jar 内容干净。
+- `java -jar`：从非项目目录启动也能找到默认 `samples/import-sample.tsv`，重启后 8 条还在。
+- `ImportBenchmark`（10000 行、4 线程、单次运行）：逐条 `create` 约 8.9 s；
+  并行解析 + 一次写盘约 10~16 ms；多线程各自 `createAll`（4 次写盘）约 7~8 ms。
+
+> 这个基准是**单次、顺序执行**，JIT、线程池启动和文件系统缓存都会污染结果。
+> 它能证明「N 次写盘 → 常数次写盘」是数量级收益，不能证明 1 次写盘一定比 4 次快。
+> 真要比较 1 次 vs 4 次，需要 warmup + 多轮 + 中位数。
 
 ---
 

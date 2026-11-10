@@ -1,15 +1,17 @@
+import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Scanner;
 
 /**
- * PageHub CLI v0.3
+ * PageHub CLI v1.0
  *
- * 第三周：在 W2 的三层上再加一层存储，让数据活过进程退出。
+ * 第四周：加菜单 7 批量导入，并给业务层的读写方法加锁。
  *
  *   PageHubCli（界面层）  —— 菜单、输入、输出
- *        ↓ 调用
- *   PostService（业务层） —— 增删改查、分配 ID、改完就存
+ *        ↓ 调用                        ↘ 菜单 7 批量导入
+ *   PostService（业务层）  ←──────────── BatchImporter（读 TSV，批量交给 createAll）
  *        ↓ 管理
  *   PostStorage（存储层） —— 文件 ↔ List&lt;Post&gt;，UTF-8 + Base64 + 原子写入
  *        ↓
@@ -17,7 +19,8 @@ import java.util.Scanner;
  *
  * 已知限制（故意保留，后面几周解决）：
  * 1. 全量重写整个文件，数据量大时效率低 —— W9 接数据库。
- * 2. 不支持标签、图片 —— 后续逐步添加。
+ * 2. 锁里含磁盘 IO，多线程导入实际是排队的 —— 先正确，再谈快。
+ * 3. 不支持标签、图片 —— 后续逐步添加。
  */
 public class PageHubCli {
 
@@ -25,6 +28,10 @@ public class PageHubCli {
 
     // 默认数据文件；冒烟测试用 -Dpagehub.data=... 指向临时文件，避免污染真实数据。
     private static final String DEFAULT_DATA_FILE = "data/posts.db";
+
+    // 默认导入文件。相对路径是按「当前工作目录」解析的，
+    // 从别的目录启动就会找不到 —— 所以下面加了一层候选路径兜底。
+    private static final String DEFAULT_IMPORT_FILE = "samples/import-sample.tsv";
 
     // 不再是 final：存储初始化失败时根本不会有 service。
     private static PostService service;
@@ -72,14 +79,15 @@ public class PageHubCli {
                     running = false;
                     System.out.println("\n已退出。数据已保存在 " + dataFile + "，下次见！");
                 }
-                default -> System.out.println("无效选项，请输入 1-6。");
+                case "7" -> batchImport(scanner);
+                default -> System.out.println("无效选项，请输入 1-7。");
             }
         }
     }
 
     private static void printWelcome() {
         System.out.println("========================================");
-        System.out.println("  PageHub CLI v0.3");
+        System.out.println("  PageHub CLI v1.0");
         System.out.println("  把学到的东西，写成能被看见的页面。");
         System.out.println("========================================");
     }
@@ -93,6 +101,7 @@ public class PageHubCli {
         System.out.println("4. 删除");
         System.out.println("5. 编辑");
         System.out.println("6. 退出");
+        System.out.println("7. 批量导入");
     }
 
     private static void publish(Scanner scanner) {
@@ -207,6 +216,87 @@ public class PageHubCli {
         System.out.println("已更新 #" + id + "。");
     }
 
+    /**
+     * 菜单 7：从 TSV 批量导入。
+     *
+     * 解析交给线程池，写盘由 Service 一次完成，所以线程数只影响解析。
+     * 导入失败只提示、不退出 —— 用户还能继续用 CLI，数据也没被弄脏。
+     */
+    private static void batchImport(Scanner scanner) {
+        String pathInput = readLine(scanner, "文件路径（回车默认 " + DEFAULT_IMPORT_FILE + "）：");
+        Path file = resolveImportFile(pathInput.isBlank() ? DEFAULT_IMPORT_FILE : pathInput);
+
+        String threadsInput = readLine(scanner, "线程数（回车默认 4）：");
+        int threads = 4;
+        if (!threadsInput.isBlank()) {
+            Long parsed = parseId(threadsInput);
+            if (parsed == null || parsed < 1 || parsed > 64) {
+                System.out.println("线程数需要是 1-64 之间的整数。");
+                return;
+            }
+            threads = parsed.intValue();
+        }
+
+        try {
+            BatchImporter.ImportResult result = new BatchImporter()
+                    .importConcurrent(file, service, threads);
+            System.out.printf("导入完成：成功 %d 条，失败 %d 条，耗时 %d ms。%n来源：%s%n",
+                    result.success(), result.failed(), result.elapsedMs(), file.toAbsolutePath());
+        } catch (StorageException e) {
+            System.out.println("导入失败：" + e.getMessage());
+        }
+    }
+
+    /**
+     * 用默认文件时，按「当前目录 → 类文件所在目录 → 它的上一级」依次找。
+     *
+     * 起因：从 pagehub/ 根目录跑 `java -cp labs/week04-concurrency/out PageHubCli`，
+     * samples/import-sample.tsv 相对当前目录并不存在，导入直接失败。
+     * 用户自己输入了路径就尊重原样，不再猜。
+     */
+    private static Path resolveImportFile(String raw) {
+        Path given = Path.of(raw);
+        if (given.isAbsolute() || !DEFAULT_IMPORT_FILE.equals(raw)) {
+            return given;
+        }
+
+        for (Path candidate : defaultImportCandidates()) {
+            if (Files.exists(candidate)) {
+                return candidate;
+            }
+        }
+        // 都没找到：返回原值，让 BatchImporter 报出绝对路径和当前目录，用户知道该改什么。
+        return given;
+    }
+
+    private static List<Path> defaultImportCandidates() {
+        List<Path> candidates = new ArrayList<>();
+        candidates.add(Path.of(DEFAULT_IMPORT_FILE));
+
+        Path base = codeBaseDir();
+        if (base != null) {
+            candidates.add(base.resolve(DEFAULT_IMPORT_FILE));
+            if (base.getParent() != null) {
+                candidates.add(base.getParent().resolve(DEFAULT_IMPORT_FILE));
+            }
+        }
+        return candidates;
+    }
+
+    /**
+     * 类和 jar 所在目录：-cp out 时是 out/，java -jar 时是 jar 所在目录。
+     * 拿不到（安全管理器/路径异常）就返回 null，不影响主流程。
+     */
+    private static Path codeBaseDir() {
+        try {
+            Path location = Path.of(PageHubCli.class.getProtectionDomain()
+                    .getCodeSource().getLocation().toURI());
+            return Files.isDirectory(location) ? location : location.getParent();
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
     private static void printPost(Post post) {
         System.out.printf("#%d  %s  by %s%n", post.getId(), post.getTitle(), post.getAuthor());
         System.out.println("     " + post.preview(PREVIEW_LENGTH));
@@ -236,6 +326,16 @@ public class PageHubCli {
 
     private static String readLine(Scanner scanner, String prompt) {
         System.out.print(prompt);
+
+        // 管道输入提前结束（EOF）时，Scanner.nextLine() 会抛 NoSuchElementException，
+        // 而 main 只兜 StorageException —— 于是进程直接崩，IDE 里就显示「运行失败」。
+        // 这里当成「用户按了 Ctrl-D」处理：干净退出。
+        if (!scanner.hasNextLine()) {
+            System.out.println();
+            System.out.println("输入已结束，退出。");
+            System.exit(0);
+        }
+
         return scanner.nextLine().trim();
     }
 }
