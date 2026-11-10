@@ -22,16 +22,17 @@ public class BatchImporter {
     }
 
     /**
-     * 顺序版：一条一条 create。
+     * 顺序版：先把整个文件解析成 List&lt;NewPost&gt;，再一次性 createAll。
      *
-     * 因为 create 每次都会全量重写文件，导入 N 条就要写 N 次，
-     * 单线程也慢 —— 这就是后面要用 createAll 批量写盘的原因。
+     * 注意「顺序」指的是解析和提交的顺序，落盘只发生一次。
+     * 如果这里改成逐条 create，导入 N 条就要写 N 次文件 —— 那才是慢的根源，
+     * 和用几个线程没关系。
      */
     public ImportResult importSequential(Path file, PostService service) {
         List<String> lines = readLines(file);
         long start = System.currentTimeMillis();
 
-        int success = 0;
+        List<NewPost> batch = new ArrayList<>();
         int failed = 0;
 
         for (String line : lines) {
@@ -45,11 +46,16 @@ public class BatchImporter {
                 continue;
             }
 
+            batch.add(new NewPost(parts[0], parts[1], parts[2]));
+        }
+
+        int success = 0;
+        if (!batch.isEmpty()) {
             try {
-                service.create(parts[0], parts[1], parts[2]);
-                success++;
+                success = service.createAll(batch).size();
             } catch (RuntimeException e) {
-                failed++;
+                // 批量保存是「全成或全败」：一次写盘失败，这一批都算失败。
+                failed += batch.size();
                 System.err.println("导入失败：" + e.getMessage());
             }
         }
