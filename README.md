@@ -53,7 +53,7 @@ pagehub/
 ├── docs/
 │   ├── roadmap.md          # 24 周学习路线
 │   ├── product-spec.md     # 最终项目规格
-│   ├── week-01.md ~ week-04.md  # 各周讲义
+│   ├── week-01.md ~ week-05.md  # 各周讲义
 │   └── learning-log.md     # 每日/每周学习日志
 ├── labs/
 │   ├── week01-cli/         # 第 1 周：数组版内容管理器
