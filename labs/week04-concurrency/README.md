@@ -41,3 +41,17 @@ cd labs/week04-concurrency
 - 导入 1000 条越来越慢。
 
 再看 `docs/week-04.md` 的修复步骤。
+
+
+## 两个诊断工具
+
+```bash
+# 主测试：8 线程 × 100 条。修复前应该是红的。
+java -cp out ConcurrencyTest
+
+# 隔离测试：不碰集合、不写文件，只验证 nextId++ 的竞态。
+java -cp out IdRaceTest 8 100000
+```
+
+`ConcurrencyTest` 的红色输出是预期结果，不是测试写错了。  
+`IdRaceTest` 用来证明：主测试里「没有重复 ID」不代表 `nextId++` 安全，只是被前面的文件异常掩盖了。
