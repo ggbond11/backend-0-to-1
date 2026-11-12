@@ -72,8 +72,8 @@ HTTP       1 RTT + 服务端处理时间
 用 `curl -w` 把每段拆开（字段含义见讲义 9.2）：
 
 ```bash
-FMT='dns=%{time_namelookup}s tcp=%{time_connect}s tls=%{time_appconnect}s \
-ttfb=%{time_starttransfer}s total=%{time_total}s code=%{http_code} size=%{size_download}B\n'
+FMT="dns=%{time_namelookup}s tcp=%{time_connect}s tls=%{time_appconnect}s \
+ttfb=%{time_starttransfer}s total=%{time_total}s code=%{http_code} size=%{size_download}B\n"
 curl -o /dev/null -s -w "$FMT" http://localhost:8000/
 curl -o /dev/null -s -w "$FMT" https://example.com
 ```
