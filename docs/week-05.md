@@ -1032,10 +1032,10 @@ DNS 解析
 
 ### 功能
 
-- [ ] `TcpEchoServer` 能启动并监听 `127.0.0.1:9000`。
-- [ ] `TcpEchoClient` 能连接、发送一行、收到 `echo: ...`。
-- [ ] 两个客户端可以同时连接，互不影响。
-- [ ] 客户端关闭后，服务端线程能结束，不残留大量线程。
+- [x] `TcpEchoServer` 能启动并监听 `127.0.0.1:9000`。
+- [x] `TcpEchoClient` 能连接、发送一行、收到回显（本实验为原样回显，讲义示例是 `echo: ...`）。
+- [x] 两个客户端可以同时连接，互不影响。
+- [x] 客户端关闭后，服务端线程能结束，不残留大量线程。
 
 ### HTTP 观察
 
@@ -1055,10 +1055,10 @@ DNS 解析
 
 ### 交付物
 
-- [ ] `labs/week05-network/src/TcpEchoServer.java`
-- [ ] `labs/week05-network/src/TcpEchoClient.java`
-- [ ] `labs/week05-network/notes/curl-v-notes.md`
-- [ ] `docs/network-request-lifecycle.md`
+- [x] `labs/week05-network/src/TcpEchoServer.java`
+- [x] `labs/week05-network/src/TcpEchoClient.java`
+- [x] `labs/week05-network/notes/curl-v-notes.md`
+- [x] `docs/network-request-lifecycle.md`
 - [ ] 一篇公众号草稿 + 两篇小红书草稿（可以先列提纲）
 
 ---

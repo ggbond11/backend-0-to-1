@@ -18,7 +18,9 @@
 - [x] W2 面向对象重构（Post、PostService、List、稳定 ID）
 - [x] W3 文件持久化（PostStorage、原子写入、异常处理）
 - [x] W4 并发入门 + CLI v1.0（线程池批量导入、线程安全、jar）
-- [ ] W5–8 网络 / 操作系统 / MySQL / 数据结构
+- [x] W5 网络实验：TCP Echo + curl/nc + 请求生命周期图
+- [ ] W5 内容输出：公众号 / 小红书
+- [ ] W6–8 操作系统 / MySQL / 数据结构
 - [ ] W9–12 Spring Boot + MySQL + Redis + JWT
 - [ ] W13–16 Docker + CI/CD + 上线
 - [ ] W17–20 Feed / 热榜 / 通知 / 搜索 / 监控
@@ -59,7 +61,8 @@ pagehub/
 │   ├── week01-cli/         # 第 1 周：数组版内容管理器
 │   ├── week02-oop/         # 第 2 周：面向对象重构
 │   ├── week03-storage/     # 第 3 周：文件持久化
-│   └── week04-concurrency/ # 第 4 周：并发导入 + CLI v1.0
+│   ├── week04-concurrency/ # 第 4 周：并发导入 + CLI v1.0
+│   └── week05-network/     # 第 5 周：TCP Echo + 网络笔记
 ├── scripts/
 │   └── java-env.sh         # 本机 JDK 环境
 └── README.md

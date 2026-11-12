@@ -152,3 +152,36 @@ The method editPost(Scanner) is undefined for the type PageHubCli
 ### 踩到的坑
 
 - `jar -C dir` 只对紧随其后的一个文件生效，逐个列类名又漏掉了嵌套 record（`BatchImporter$ParseResult`）→ 改成「排除测试类后整目录打包」，并且编译到 `build/`，避免把 `out/` 里的 `.db` 打进 jar。
+
+## 2026-11-12｜W5 网络实验：TCP Echo + HTTP 观察
+
+### 做了什么
+
+- `TcpEchoServer`：`ServerSocket` 监听 `127.0.0.1`，主线程只 `accept`，连接交给固定线程池；用 `AtomicInteger` 记录 `active` 连接数。
+- `TcpEchoClient`：标准输入读一行 → 发一行 → 收一行；非交互模式不打印 banner，方便脚本断言。
+- `smoke-test.sh`：单客户端回显 + 3 客户端并发，校验不串包、连接关闭、`active` 回落。
+- `notes/curl-v-notes.md`：逐行拆 `curl -v`，补了 404/HEAD、IPv6 `localhost`、`nc` 手写请求、缺空行、POST body、缺 Host 的对照实验。
+- `docs/network-request-lifecycle.md`：DNS → TCP → TLS → HTTP → 服务端 → 响应的时序图、RTT 预算、`curl -w` 实测和排查顺序。
+
+### 结果
+
+- `smoke-test.sh` 通过：4 次连接、4 次关闭，最后一条 `active=0`，全部回显正确。
+- 额外压测 10 个并发客户端：10/10 回显正确，`max_active=10`，0 个 `client error`。
+- Java 源码编译通过；客户端连接不存在的端口时，现在会以非 0 退出码结束，便于脚本判断。
+
+### 学到的几件事
+
+1. **TCP 是字节流，不是消息流。** 这次靠 `
+` 给消息划边界；没有换行，服务端 `readLine()` 就一直阻塞。
+2. **线程池要配连接数上限。** `new Thread` 能跑，但连接数一多线程数就失控；固定线程池 + backlog 才是可解释的行为。
+3. **测试断言要看“最后一次状态”，不能只看“曾经出现过”。** 原来的 `grep active=0` 会被单客户端结束时的旧日志骗过，改成检查 `client closed` 次数和最后一条 `active`。
+4. **`localhost` 不一定等于 `127.0.0.1`。** 服务端只绑 IPv4 时，客户端可能先走 `::1`，表现为“明明启动了却连不上”。
+5. **HTTP 的空行不是格式洁癖。** 它是请求头结束的唯一信号；`Content-Length` 再告诉服务端 body 有多长。
+6. **并发日志本身也会乱序。** `active.decrementAndGet()` 和 `println` 不在同一把锁里时，线程可能在这两步之间被切走，日志会出现 `2 → 0 → 1` 这种倒序；把「改计数 + 打印」放进同一个 `synchronized` 块，最后一行才稳定是 `active=0`，测试断言才不会偶发失败。
+
+### 小尾巴
+
+- 没有 `setSoTimeout`：客户端连上不说话，工作线程会一直阻塞在 `readLine()`。
+- 线程池队列无界：连接涨得比处理快时，任务会堆在队列里，而不是尽早拒绝。
+- 没有优雅停机：`Ctrl-C` 直接结束进程，队列里的连接不会被逐个关闭。
+- `tcpdump` 抓握手、`openssl s_client` 看真实证书链还没做；内容草稿也还没写。
