@@ -19,8 +19,10 @@
 - [x] W3 文件持久化（PostStorage、原子写入、异常处理）
 - [x] W4 并发入门 + CLI v1.0（线程池批量导入、线程安全、jar）
 - [x] W5 网络实验：TCP Echo + curl/nc + 请求生命周期图
-- [ ] W5 内容输出：公众号 / 小红书
-- [ ] W6–8 操作系统 / MySQL / 数据结构
+- [x] W5 公众号初稿：`docs/content/week-05-draft.md`
+- [ ] W5 小红书 2 篇（待从公众号稿拆分）
+- [ ] W6 操作系统 / IO 模型（进行中：讲义 + 实验脚手架已就绪）
+- [ ] W7–8 MySQL / 数据结构
 - [ ] W9–12 Spring Boot + MySQL + Redis + JWT
 - [ ] W13–16 Docker + CI/CD + 上线
 - [ ] W17–20 Feed / 热榜 / 通知 / 搜索 / 监控
@@ -55,14 +57,16 @@ pagehub/
 ├── docs/
 │   ├── roadmap.md          # 24 周学习路线
 │   ├── product-spec.md     # 最终项目规格
-│   ├── week-01.md ~ week-05.md  # 各周讲义
+│   ├── week-01.md ~ week-06.md  # 各周讲义
 │   └── learning-log.md     # 每日/每周学习日志
 ├── labs/
 │   ├── week01-cli/         # 第 1 周：数组版内容管理器
 │   ├── week02-oop/         # 第 2 周：面向对象重构
 │   ├── week03-storage/     # 第 3 周：文件持久化
 │   ├── week04-concurrency/ # 第 4 周：并发导入 + CLI v1.0
-│   └── week05-network/     # 第 5 周：TCP Echo + 网络笔记
+│   ├── week05-network/     # 第 5 周：TCP Echo + 网络笔记
+│   └── week06-os/          # 第 6 周：阻塞 IO vs NIO + 系统排查
+
 ├── scripts/
 │   └── java-env.sh         # 本机 JDK 环境
 └── README.md

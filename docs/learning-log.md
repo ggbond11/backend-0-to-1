@@ -171,8 +171,7 @@ The method editPost(Scanner) is undefined for the type PageHubCli
 
 ### 学到的几件事
 
-1. **TCP 是字节流，不是消息流。** 这次靠 `
-` 给消息划边界；没有换行，服务端 `readLine()` 就一直阻塞。
+1. **TCP 是字节流，不是消息流。** 这次靠换行符 `\n` 给消息划边界；没有换行，服务端 `readLine()` 就一直阻塞。
 2. **线程池要配连接数上限。** `new Thread` 能跑，但连接数一多线程数就失控；固定线程池 + backlog 才是可解释的行为。
 3. **测试断言要看“最后一次状态”，不能只看“曾经出现过”。** 原来的 `grep active=0` 会被单客户端结束时的旧日志骗过，改成检查 `client closed` 次数和最后一条 `active`。
 4. **`localhost` 不一定等于 `127.0.0.1`。** 服务端只绑 IPv4 时，客户端可能先走 `::1`，表现为“明明启动了却连不上”。
@@ -185,3 +184,23 @@ The method editPost(Scanner) is undefined for the type PageHubCli
 - 线程池队列无界：连接涨得比处理快时，任务会堆在队列里，而不是尽早拒绝。
 - 没有优雅停机：`Ctrl-C` 直接结束进程，队列里的连接不会被逐个关闭。
 - `tcpdump` 抓握手、`openssl s_client` 看真实证书链还没做；内容草稿也还没写。
+
+## 2026-11-13｜W6 开工：操作系统与 IO 模型
+
+### 做了什么
+
+- 写 `docs/week-06.md`：进程/线程与上下文切换、虚拟内存与 page cache、文件描述符、系统调用、5 种 IO 模型、select/poll/epoll、LT/ET、Reactor、Java NIO、零拷贝。
+- 搭 `labs/week06-os/`：提供 `BlockingEchoServer`（对照组）和 `EchoClient`，`NioEchoServer` 留给本周自己实现。
+- 用讲义 11.3 的参考实现做了预验证：10 并发 10/10、100 并发 100/100；NIO 线程数稳定在 18，阻塞版 10 连接时是 26（基础 18 + 8 个 worker）。
+
+### 本周要回答的三个问题
+
+1. 8 个 worker 的服务器，第 9 个连接到底在等什么？
+2. 一个线程怎么同时盯住几千个连接？`epoll_wait` 在等什么、谁唤醒它？
+3. NIO 省掉的是 CPU 还是内存？为什么业务里一次阻塞查询仍会卡死整个 selector？
+
+### 下一步
+
+- 自己写 `NioEchoServer`，先不看 11.3；
+- 用 `jcmd Thread.print`、`lsof -p`、`ss -s` 记录真实数据到 `notes/linux-commands.md`；
+- 填完 README 的对比表，再决定 NIO 版要不要加业务线程池。
