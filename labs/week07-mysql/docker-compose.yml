@@ -1,0 +1,38 @@
+# W7 实验环境：单机 MySQL 8.4
+#
+# 端口用 3307，避免和你本机可能已有的 3306 冲突。
+# 数据放 named volume，`docker compose down -v` 才会清空。
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: pagehub-mysql-w7
+    restart: unless-stopped
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_0900_ai_ci
+      - --innodb-buffer-pool-size=512M
+      - --max-connections=200
+      # 慢查询：超过 200ms 记到 mysql.slow_log 表里，方便直接 SELECT
+      - --slow-query-log=1
+      - --long-query-time=0.2
+      - --log-output=TABLE
+      # 时间统一 UTC，和产品约定一致
+      - --default-time-zone=+00:00
+    environment:
+      MYSQL_ROOT_PASSWORD: pagehub
+      MYSQL_DATABASE: pagehub
+      TZ: UTC
+    ports:
+      - "3307:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -ppagehub --silent"]
+      interval: 5s
+      timeout: 3s
+      retries: 120
+      start_period: 30s
+
+volumes:
+  mysql-data:

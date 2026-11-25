@@ -1,0 +1,55 @@
+初始余额：
+1	1000
+2	1000
+
+A: 锁 id=1 -> 等 1s -> 锁 id=2
+B: 锁 id=2 -> 等 1s -> 锁 id=1
+
+[B] ERROR 1213 (40001) at line 4: Deadlock found when trying to get lock; try restarting transaction
+[A] A 提交成功
+
+结束后余额（只会有一边 +10）：
+1	1010
+2	1010
+
+最近一次死锁：
+LATEST DETECTED DEADLOCK
+------------------------
+2026-11-25 08:12:43 281472124317440
+*** (1) TRANSACTION:
+TRANSACTION 2197, ACTIVE 1 sec starting index read
+mysql tables in use 1, locked 1
+LOCK WAIT 3 lock struct(s), heap size 1128, 2 row lock(s), undo log entries 1
+MySQL thread id 71, OS thread handle 281472965791488, query id 370 localhost root updating
+UPDATE accounts SET balance = balance + 10 WHERE id = 2
+
+*** (1) HOLDS THE LOCK(S):
+RECORD LOCKS space id 10 page no 4 n bits 72 index PRIMARY of table `pagehub`.`accounts` trx id 2197 lock_mode X locks rec but not gap
+Record lock, heap no 2 PHYSICAL RECORD: n_fields 5; compact format; info bits 0
+ 0: len 8; hex 0000000000000001; asc         ;;
+ 1: len 6; hex 000000000895; asc       ;;
+ 2: len 7; hex 010000011f0741; asc       A;;
+ 3: len 8; hex 0000000000000001; asc         ;;
+ 4: len 8; hex 80000000000003f2; asc         ;;
+
+
+*** (1) WAITING FOR THIS LOCK TO BE GRANTED:
+RECORD LOCKS space id 10 page no 4 n bits 72 index PRIMARY of table `pagehub`.`accounts` trx id 2197 lock_mode X locks rec but not gap waiting
+Record lock, heap no 3 PHYSICAL RECORD: n_fields 5; compact format; info bits 0
+ 0: len 8; hex 0000000000000002; asc         ;;
+ 1: len 6; hex 000000000896; asc       ;;
+ 2: len 7; hex 02000000a20151; asc       Q;;
+ 3: len 8; hex 0000000000000002; asc         ;;
+ 4: len 8; hex 80000000000003f2; asc         ;;
+
+
+*** (2) TRANSACTION:
+TRANSACTION 2198, ACTIVE 1 sec starting index read
+mysql tables in use 1, locked 1
+LOCK WAIT 3 lock struct(s), heap size 1128, 2 row lock(s), undo log entries 1
+MySQL thread id 72, OS thread handle 281472964673280, query id 373 localhost root updating
+UPDATE accounts SET balance = balance + 10 WHERE id = 1
+
+*** (2) HOLDS THE LOCK(S):
+RECORD LOCKS space id 10 page no 4 n bits 72 index PRIMARY of table `pagehub`.`accounts` trx id 2198 lock_mode X locks rec but not gap
+Record lock, heap no 3 PHYSICAL RECORD: n_fields 5; compact format; info bits 0

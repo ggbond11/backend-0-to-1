@@ -1,0 +1,29 @@
+MySQL 默认隔离级别：
+REPEATABLE-READ
+
+===== READ-COMMITTED：不可重复读（A 读两次，B 中间改一次并提交） =====
+A 第一次读: 1000
+A 第二次读: 1100
+
+===== READ-COMMITTED：幻读（A 数两次，B 中间插入一篇 author_id=999） =====
+A 第一次 count: 0
+A 第二次 count: 1
+
+===== REPEATABLE-READ：不可重复读（A 读两次，B 中间改一次并提交） =====
+A 第一次读: 1000
+A 第二次读: 1000
+
+===== REPEATABLE-READ：幻读（A 数两次，B 中间插入一篇 author_id=999） =====
+A 第一次 count: 0
+A 第二次 count: 0
+
+===== REPEATABLE-READ：间隙锁（A 对不存在的 author_id=999 加 FOR UPDATE） =====
+A 锁住了范围，count=0
+B 尝试插入 author_id=999（最多等 1 秒）...
+ERROR 1205 (HY000) at line 2: Lock wait timeout exceeded; try restarting transaction
+B 插入失败：被间隙锁挡住（ERROR 1205）
+
+===== READ-COMMITTED：同样的 FOR UPDATE，没有间隙锁 =====
+A 只锁住已存在的行，count=0
+B 尝试插入 author_id=999...
+B 插入成功（RC 没有间隙锁）

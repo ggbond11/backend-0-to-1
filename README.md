@@ -23,7 +23,8 @@
 - [ ] W5 小红书 2 篇（待从公众号稿拆分）
 - [x] W6 操作系统 / IO 模型：阻塞 vs NIO + 系统排查
 - [ ] W6 内容输出：公众号 / 小红书
-- [ ] W7–8 MySQL / 数据结构
+- [x] W7 MySQL：100 万行实验库 + B+ 树 / 事务 / 日志 / EXPLAIN 讲义
+- [ ] W8 数据结构 + 手写 HTTP Server
 - [ ] W9–12 Spring Boot + MySQL + Redis + JWT
 - [ ] W13–16 Docker + CI/CD + 上线
 - [ ] W17–20 Feed / 热榜 / 通知 / 搜索 / 监控
@@ -43,6 +44,15 @@ cd labs/week01-cli
 # cd labs/week04-concurrency && ./run.sh
 ```
 
+W7 的 MySQL 实验（需要 Docker Desktop 在运行）：
+
+```bash
+cd labs/week07-mysql
+./up.sh                                  # 首次初始化 100 万行，约 30 秒~3 分钟
+./scripts/run-index-experiments.sh       # 索引 / EXPLAIN 九组实验
+./scripts/run-isolation.sh               # 两个会话看隔离级别
+```
+
 不想用脚本的话，手动编译：
 
 ```bash
@@ -58,7 +68,7 @@ pagehub/
 ├── docs/
 │   ├── roadmap.md          # 24 周学习路线
 │   ├── product-spec.md     # 最终项目规格
-│   ├── week-01.md ~ week-06.md  # 各周讲义
+│   ├── week-01.md ~ week-07.md  # 各周讲义
 │   └── learning-log.md     # 每日/每周学习日志
 ├── labs/
 │   ├── week01-cli/         # 第 1 周：数组版内容管理器
@@ -66,7 +76,8 @@ pagehub/
 │   ├── week03-storage/     # 第 3 周：文件持久化
 │   ├── week04-concurrency/ # 第 4 周：并发导入 + CLI v1.0
 │   ├── week05-network/     # 第 5 周：TCP Echo + 网络笔记
-│   └── week06-os/          # 第 6 周：阻塞 IO vs NIO + 系统排查
+│   ├── week06-os/          # 第 6 周：阻塞 IO vs NIO + 系统排查
+│   └── week07-mysql/       # 第 7 周：100 万行索引 / 事务实验
 
 ├── scripts/
 │   └── java-env.sh         # 本机 JDK 环境

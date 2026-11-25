@@ -249,3 +249,57 @@ RST 强关后继续服务：OK
 ### 下一步
 
 W7 MySQL：B+ 树索引、事务、MVCC、redo/undo、EXPLAIN。W6 的 page cache、fd、IO 模型会在数据库里反复出现。
+
+## 2026-11-25｜W7 MySQL：100 万行上的索引与事务
+
+### 今天做了什么
+
+- 用 `mysql:8.4` 起了实验库（3307 端口，512MB buffer pool），建了 PageHub 的 9 张表。
+- 灌了 1,048,576 篇帖子、1,048,576 条评论、524,288 个点赞、299,993 条关注、104,857 条通知。
+- 写了 12 个可直接执行的 SQL 实验文件，3 个脚本：
+  - `run-index-experiments.sh`：无索引 / 有索引 / 覆盖 / 最左前缀 / LIKE / 深分页 / JOIN / 窗口 / 慢日志；
+  - `run-isolation.sh`：两个会话跑 RC vs RR 的不可重复读、幻读、间隙锁；
+  - `run-deadlock.sh`：反序更新制造死锁，抓 `SHOW ENGINE INNODB STATUS`。
+- 写了 `docs/week-07.md`（约 2100 行）和 `notes/experiments.md`。
+
+### 实测数据
+
+```text
+无索引 COUNT(author_id=12345)：扫 1,048,576 行，476ms（半冷）/ 219ms（热）/ 2.2s（冷）
+有索引：扫 19 行，0.018ms
+覆盖索引 vs 回表（2 万行）：3.2ms vs 65.8ms（更冷的缓存下 3.0ms vs 148ms）
+LIKE '前缀%' vs '%中缀%'：0.011ms / 7 行 vs 221ms / 104 万行
+深分页 OFFSET 900000 vs keyset：142ms / 900,020 行 vs 0.022ms / 20 行
+RC 不可重复读：1000 → 1100；RR：1000 → 1000
+RR 间隙锁：B 插入 999 阻塞 1s，ERROR 1205；RC 下插入成功
+死锁：B 被回滚（ERROR 1213），A 提交成功
+慢查询：rows_examined=1,048,576，rows_sent=1，365ms
+```
+
+### 踩到的坑
+
+1. **init 脚本的字符集**：`docker-entrypoint-initdb.d` 里的 SQL 文件默认按 latin1 解释，中文被双重编码，`LIKE '%索引笔记%'` 匹配 0 行。在每个 init 文件开头加 `SET NAMES utf8mb4;` 解决。
+2. **唯一键把 30 万行 IGNORE 成 1 万**：从 posts 取 `id % 50000` 和 `id * 17 % 50000` 做关注对，id 以 5 为步长时只有 1 万种组合。改成递增 n + 每 5 万行换偏移。
+3. **bash 的 `$level：`**：中文全角冒号紧跟在变量名后面，bash 把多字节字符当成变量名的一部分，`set -u` 报 `level�: unbound variable`。写成 `${level}` 解决。
+4. **`EXPLAIN ANALYZE` 输出被转义成 `\n`**：mysql 客户端默认转义换行，加 `--raw` 才能看到树形结构。
+5. **深分页的 900,000 行不是「返回 90 万行」**：是扫过 90 万行再丢掉，`rows_examined` 才是成本。
+
+### 学到的
+
+- B+ 树的高度是按「页」算的：16KB 页、1170 个分支、80 行/叶，3 层能放 1 亿行。
+- 回表不是「多一次查询」，是「每行多一次随机主键查找」；2 万行就是 2 万次。
+- `(status, created_at)` 的价值不在 `status` 的选择性，而在「过滤 + 排序」一次完成。
+- MySQL 8 的 skip scan 能救「缺最左列」的查询，但代价是枚举前导值；前导列基数高时会退回全表。
+- RR 的普通 SELECT 是快照读，看不到别人新提交的行；`FOR UPDATE` 是当前读，靠间隙锁阻止插入。
+- 死锁检测会回滚「权重小」的事务，另一个继续；应用层要捕获 1213/1205 并重试。
+
+### 还留着的尾巴
+
+- W7 的内容输出还没写：公众号《索引为什么是 B+ 树》、小红书《2 秒到 0.008ms》《RR vs RC》。
+- 热榜缺 `(status, hot_score)`，粉丝列表缺 `(followee_id, created_at)`，留到 W17。
+- 没做 `EXPLAIN FORMAT=JSON`、optimizer trace、`pt-query-digest`。
+- 没测主从复制和 binlog 恢复，留到 W13 上线阶段。
+
+### 下一步
+
+W8 数据结构：手写动态数组 / 链表 / BST / 堆 / LRU，再用它们写一个不带框架的 HTTP Server。W7 的 B+ 树 = 多叉平衡树 + 叶子链表，正好在 W8 拆开看。
