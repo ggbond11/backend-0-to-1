@@ -204,3 +204,48 @@ The method editPost(Scanner) is undefined for the type PageHubCli
 - 自己写 `NioEchoServer`，先不看 11.3；
 - 用 `jcmd Thread.print`、`lsof -p`、`ss -s` 记录真实数据到 `notes/linux-commands.md`；
 - 填完 README 的对比表，再决定 NIO 版要不要加业务线程池。
+
+## 2026-11-25｜W6 NIO 实验完成
+
+### 实现
+
+`NioEchoServer` 用 1 个线程 + 1 个 `Selector`，在参考实现上多做了三件事：
+
+- 每连接独立 `ClientState`：8KB 复用读缓冲 + `ArrayDeque<ByteBuffer>` 待发送队列，半包/半写都不串；
+- 半关闭：`read() == -1` 时先摘掉 `OP_READ`，把队列里的回显写完再关，避免丢最后一行；
+- 背压：单连接积压超过 8MiB（`-Dpagehub.maxPendingBytes` 可调）就暂停读；每次事件最多读写 4 轮，避免一个连接占死 selector。
+
+### 实测
+
+`smoke-test.sh` 连续 5 次全部通过：
+
+```text
+基线：Java 线程 18 个，fd 26 个
+10 并发：10/10，线程 18，echo-worker 0，fd 36
+全部关闭：fd 26
+100 并发：100/100，线程 18，fd 126
+4MB 半写：OK（4194304/4194304）
+逐字节半包：OK
+shutdown(SHUT_WR) 半关闭：OK
+RST 强关后继续服务：OK
+```
+
+阻塞版对照：10 连接 26 线程（18 + 8 worker）；100 个保持 2s 的长连接要 26.1s 才跑完，NIO 2.0s。
+阻塞版 100 个短连接并不慢（0.1s），说明「线程少」不等于「更快」，差别在长连接和等待时间。
+
+### 修掉的两个问题
+
+1. `pendingBytes` 原来只在队头写空时扣整个 `capacity()`，半写期间会把已经写出去的字节也算成积压，背压会提前触发。
+   改成每次 `write()` 按实际写出的 `n` 扣减。用 `-Dpagehub.maxPendingBytes=16384` + 1MiB 边发边收复测，仍然 1MiB 全量回显正确。
+2. `accept()` 抛 IOException（如 fd 耗尽）时，外层 catch 会把监听 key 也关掉，整个服务直接失去监听。
+   改成 accept 异常只记日志、保留监听；同时每次 accept 事件最多接 16 个，避免连接风暴饿死已建立连接。
+
+### 还留着的尾巴
+
+- 没有空闲连接超时、没有优雅停机；
+- 每 8KB 读块 new 一个 ByteBuffer，GC 压力比池化方案大；
+- `strace` / `dtruss` 没做，系统调用统计留到 Linux 环境补。
+
+### 下一步
+
+W7 MySQL：B+ 树索引、事务、MVCC、redo/undo、EXPLAIN。W6 的 page cache、fd、IO 模型会在数据库里反复出现。

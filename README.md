@@ -21,7 +21,8 @@
 - [x] W5 网络实验：TCP Echo + curl/nc + 请求生命周期图
 - [x] W5 公众号初稿：`docs/content/week-05-draft.md`
 - [ ] W5 小红书 2 篇（待从公众号稿拆分）
-- [ ] W6 操作系统 / IO 模型（进行中：讲义 + 实验脚手架已就绪）
+- [x] W6 操作系统 / IO 模型：阻塞 vs NIO + 系统排查
+- [ ] W6 内容输出：公众号 / 小红书
 - [ ] W7–8 MySQL / 数据结构
 - [ ] W9–12 Spring Boot + MySQL + Redis + JWT
 - [ ] W13–16 Docker + CI/CD + 上线

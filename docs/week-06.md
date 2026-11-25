@@ -1439,36 +1439,36 @@ fileChannel.transferTo(position, count, socketChannel);
 
 ### 功能
 
-- [ ] `BlockingEchoServer` 能处理 10 个并发客户端，回显不串包。
-- [ ] `NioEchoServer` 用单线程处理 10 个并发客户端，回显不串包。
-- [ ] 客户端关闭后，NIO 版的 `SelectionKey` 和 Channel 被正确清理，fd 回落。
-- [ ] 连续跑 5 次，NIO 版没有偶发卡死 / 丢数据。
+- [x] `BlockingEchoServer` 能处理 10 个并发客户端，回显不串包。
+- [x] `NioEchoServer` 用单线程处理 10 个并发客户端，回显不串包。
+- [x] 客户端关闭后，NIO 版的 `SelectionKey` 和 Channel 被正确清理，fd 回落。
+- [x] 连续跑 5 次，NIO 版没有偶发卡死 / 丢数据。
 
 ### 测量
 
-- [ ] 用 `jcmd <pid> Thread.print` 对比两种方案的线程数，记录到 `notes/linux-commands.md`。
-- [ ] 用 `lsof -p <pid>` 记录 10 个连接前后的 fd 数量。
-- [ ] 用 `ss -s` 或 `netstat -an` 记录一次连接关闭后的状态（ESTAB / TIME_WAIT）。
-- [ ] 记录两种方案的 RSS、线程数、代码行数，填入 README 的对比表。
+- [x] 用 `jcmd <pid> Thread.print` 对比两种方案的线程数，记录到 `notes/linux-commands.md`。
+- [x] 用 `lsof -p <pid>` 记录 10 个连接前后的 fd 数量。
+- [x] 用 `ss -s` 或 `netstat -an` 记录一次连接关闭后的状态（ESTAB / TIME_WAIT）。
+- [x] 记录两种方案的 RSS、线程数、代码行数，填入 README 的对比表。
 
 ### 原理
 
-- [ ] 能画出进程地址空间，并指出堆、栈、mmap、fd 表的位置。
-- [ ] 能解释一次阻塞 `read()` 从用户态到内核态再到唤醒的完整过程。
-- [ ] 能说出 5 种 IO 模型，以及「等数据 / 拷贝数据」两个阶段分别由谁完成。
-- [ ] 能解释 select / poll / epoll 的差别，为什么 epoll 在大量连接下更高效。
-- [ ] 能解释 LT 和 ET 的区别，ET 为什么必须读到 `EAGAIN`。
-- [ ] 能解释为什么 epoll 管不了普通文件。
-- [ ] 能解释「NIO 是同步非阻塞，不是异步 IO」。
-- [ ] 能说出零拷贝省掉了哪几次拷贝，为什么 HTTPS 下会失效。
+- [x] 能画出进程地址空间，并指出堆、栈、mmap、fd 表的位置。
+- [x] 能解释一次阻塞 `read()` 从用户态到内核态再到唤醒的完整过程。
+- [x] 能说出 5 种 IO 模型，以及「等数据 / 拷贝数据」两个阶段分别由谁完成。
+- [x] 能解释 select / poll / epoll 的差别，为什么 epoll 在大量连接下更高效。
+- [x] 能解释 LT 和 ET 的区别，ET 为什么必须读到 `EAGAIN`。
+- [x] 能解释为什么 epoll 管不了普通文件。
+- [x] 能解释「NIO 是同步非阻塞，不是异步 IO」。
+- [x] 能说出零拷贝省掉了哪几次拷贝，为什么 HTTPS 下会失效。
 
 ### 交付物
 
-- [ ] `labs/week06-os/src/BlockingEchoServer.java`
-- [ ] `labs/week06-os/src/NioEchoServer.java`
-- [ ] `labs/week06-os/src/EchoClient.java`
-- [ ] `labs/week06-os/notes/linux-commands.md`（含真实输出与解释）
-- [ ] `labs/week06-os/README.md`（运行方式、对比数据、已知限制）
+- [x] `labs/week06-os/src/BlockingEchoServer.java`
+- [x] `labs/week06-os/src/NioEchoServer.java`
+- [x] `labs/week06-os/src/EchoClient.java`
+- [x] `labs/week06-os/notes/linux-commands.md`（含真实输出与解释）
+- [x] `labs/week06-os/README.md`（运行方式、对比数据、已知限制）
 - [ ] 一张 IO 模型对比图（5 种模型的时间线）
 - [ ] 公众号 + 小红书提纲或成稿
 
