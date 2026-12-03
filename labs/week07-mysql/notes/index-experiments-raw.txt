@@ -11,9 +11,9 @@ pagehub.notifications	analyze	status	OK
 
 ===== 1a. 无索引：WHERE author_id = 12345 =====
 EXPLAIN
--> Aggregate: count(0)  (cost=130069 rows=1) (actual time=476..476 rows=1 loops=1)
-    -> Filter: (posts.author_id = 12345)  (cost=120048 rows=100209) (actual time=8.03..476 rows=19 loops=1)
-        -> Table scan on posts  (cost=120048 rows=1e+6) (actual time=8.01..452 rows=1.05e+6 loops=1)
+-> Aggregate: count(0)  (cost=115909 rows=1) (actual time=160..160 rows=1 loops=1)
+    -> Filter: (posts.author_id = 12345)  (cost=105889 rows=100209) (actual time=0.879..160 rows=19 loops=1)
+        -> Table scan on posts  (cost=105889 rows=1e+6) (actual time=0.872..138 rows=1.05e+6 loops=1)
 
 
 
@@ -24,8 +24,8 @@ pagehub.posts	analyze	status	OK
 
 ===== 1c. 有索引：同一个查询 =====
 EXPLAIN
--> Aggregate: count(0)  (cost=4.85 rows=1) (actual time=0.0176..0.0176 rows=1 loops=1)
-    -> Covering index lookup on posts using idx_posts_author_created (author_id=12345)  (cost=2.95 rows=19) (actual time=0.00879..0.0103 rows=19 loops=1)
+-> Aggregate: count(0)  (cost=4.85 rows=1) (actual time=0.00987..0.00992 rows=1 loops=1)
+    -> Covering index lookup on posts using idx_posts_author_created (author_id=12345)  (cost=2.95 rows=19) (actual time=0.00488..0.00633 rows=19 loops=1)
 
 id	select_type	table	partitions	type	possible_keys	key	key_len	ref	rows	filtered	Extra
 1	SIMPLE	posts	NULL	ref	idx_posts_author_created	idx_posts_author_created	8	const	19	100.00	Using index
@@ -33,50 +33,50 @@ id	select_type	table	partitions	type	possible_keys	key	key_len	ref	rows	filtered
 
 ===== 2. 覆盖索引 vs 回表 =====
 EXPLAIN
--> Aggregate: count(0), sum(posts.author_id)  (cost=12531 rows=1) (actual time=3.17..3.17 rows=1 loops=1)
-    -> Filter: (posts.author_id between 1 and 1000)  (cost=8390 rows=41414) (actual time=0.153..2.53 rows=20988 loops=1)
-        -> Covering index range scan on posts using idx_posts_author_created over (1 <= author_id <= 1000)  (cost=8390 rows=41414) (actual time=0.143..1.72 rows=20988 loops=1)
+-> Aggregate: count(0), sum(posts.author_id)  (cost=12531 rows=1) (actual time=3.78..3.78 rows=1 loops=1)
+    -> Filter: (posts.author_id between 1 and 1000)  (cost=8390 rows=41414) (actual time=0.174..3.2 rows=20988 loops=1)
+        -> Covering index range scan on posts using idx_posts_author_created over (1 <= author_id <= 1000)  (cost=8390 rows=41414) (actual time=0.145..2.45 rows=20988 loops=1)
 
 EXPLAIN
--> Aggregate: count(0), sum(posts.view_count)  (cost=23302 rows=1) (actual time=65.8..65.8 rows=1 loops=1)
-    -> Index range scan on posts using idx_posts_author_created over (1 <= author_id <= 1000), with index condition: (posts.author_id between 1 and 1000)  (cost=19161 rows=41414) (actual time=1.86..65.2 rows=20988 loops=1)
+-> Aggregate: count(0), sum(posts.view_count)  (cost=22781 rows=1) (actual time=20.4..20.4 rows=1 loops=1)
+    -> Index range scan on posts using idx_posts_author_created over (1 <= author_id <= 1000), with index condition: (posts.author_id between 1 and 1000)  (cost=18639 rows=41414) (actual time=0.359..19.8 rows=20988 loops=1)
 
 EXPLAIN
--> Limit: 20 row(s)  (cost=2.95 rows=19) (actual time=0.0286..0.0345 rows=19 loops=1)
-    -> Covering index lookup on posts using idx_posts_author_created (author_id=12345) (reverse)  (cost=2.95 rows=19) (actual time=0.0235..0.0288 rows=19 loops=1)
+-> Limit: 20 row(s)  (cost=2.95 rows=19) (actual time=0.0245..0.0279 rows=19 loops=1)
+    -> Covering index lookup on posts using idx_posts_author_created (author_id=12345) (reverse)  (cost=2.95 rows=19) (actual time=0.0154..0.0184 rows=19 loops=1)
 
 
 
 ===== 3. 联合索引最左前缀 =====
 EXPLAIN
--> Aggregate: count(0)  (cost=4.85 rows=1) (actual time=0.00971..0.00975 rows=1 loops=1)
-    -> Covering index lookup on posts using idx_posts_author_created (author_id=12345)  (cost=2.95 rows=19) (actual time=0.00646..0.0085 rows=19 loops=1)
+-> Aggregate: count(0)  (cost=4.85 rows=1) (actual time=0.0085..0.0085 rows=1 loops=1)
+    -> Covering index lookup on posts using idx_posts_author_created (author_id=12345)  (cost=2.95 rows=19) (actual time=0.00542..0.00713 rows=19 loops=1)
 
 EXPLAIN
--> Aggregate: count(0)  (cost=4.03 rows=1) (actual time=0.015..0.0151 rows=1 loops=1)
-    -> Filter: ((posts.author_id = 12345) and (posts.created_at >= TIMESTAMP'2025-06-01 00:00:00'))  (cost=3.03 rows=10) (actual time=0.0103..0.0132 rows=10 loops=1)
-        -> Covering index range scan on posts using idx_posts_author_created over (author_id = 12345 AND '2025-06-01 00:00:00' <= created_at)  (cost=3.03 rows=10) (actual time=0.00858..0.0108 rows=10 loops=1)
+-> Aggregate: count(0)  (cost=4.03 rows=1) (actual time=0.00721..0.00721 rows=1 loops=1)
+    -> Filter: ((posts.author_id = 12345) and (posts.created_at >= TIMESTAMP'2025-06-01 00:00:00'))  (cost=3.03 rows=10) (actual time=0.00433..0.00613 rows=10 loops=1)
+        -> Covering index range scan on posts using idx_posts_author_created over (author_id = 12345 AND '2025-06-01 00:00:00' <= created_at)  (cost=3.03 rows=10) (actual time=0.00346..0.00458 rows=10 loops=1)
 
 EXPLAIN
--> Aggregate: count(0)  (cost=117340..117340 rows=1) (actual time=97.3..97.3 rows=1 loops=1)
-    -> Filter: (posts.created_at >= TIMESTAMP'2025-06-01 00:00:00')  (cost=0.252..83979 rows=333617) (actual time=0.13..84.9 rows=603309 loops=1)
-        -> Covering index skip scan on posts using idx_posts_status_created over '2025-06-01 00:00:00' <= created_at  (cost=0.252..83979 rows=333617) (actual time=0.109..60.8 rows=603309 loops=1)
+-> Aggregate: count(0)  (cost=117473..117473 rows=1) (actual time=95.7..95.7 rows=1 loops=1)
+    -> Filter: (posts.created_at >= TIMESTAMP'2025-06-01 00:00:00')  (cost=0.252..84073 rows=333994) (actual time=0.101..83.2 rows=603309 loops=1)
+        -> Covering index skip scan on posts using idx_posts_status_created over '2025-06-01 00:00:00' <= created_at  (cost=0.252..84073 rows=333994) (actual time=0.0945..59.5 rows=603309 loops=1)
 
 EXPLAIN
--> Aggregate: count(0)  (cost=118057 rows=1) (actual time=156..156 rows=1 loops=1)
-    -> Filter: ((posts.author_id > 10000) and (posts.created_at >= TIMESTAMP'2025-06-01 00:00:00'))  (cost=101376 rows=166809) (actual time=0.0197..146 rows=482629 loops=1)
-        -> Covering index range scan on posts using idx_posts_author_created over (10000 < author_id)  (cost=101376 rows=500476) (actual time=0.0179..107 rows=838838 loops=1)
+-> Aggregate: count(0)  (cost=118191 rows=1) (actual time=129..129 rows=1 loops=1)
+    -> Filter: ((posts.author_id > 10000) and (posts.created_at >= TIMESTAMP'2025-06-01 00:00:00'))  (cost=101491 rows=166997) (actual time=0.0204..120 rows=482629 loops=1)
+        -> Covering index range scan on posts using idx_posts_author_created over (10000 < author_id)  (cost=101491 rows=501042) (actual time=0.0184..87.3 rows=838838 loops=1)
 
 
 
 ===== 4. LIKE 与索引 =====
 EXPLAIN
--> Filter: (posts.title like '第 10000 篇%')  (cost=2.76 rows=7) (actual time=0.00937..0.011 rows=7 loops=1)
-    -> Covering index range scan on posts using idx_posts_title over ('第 10000 篇' <= title <= '第 10000 篇????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????')  (cost=2.76 rows=7) (actual time=0.00825..0.00938 rows=7 loops=1)
+-> Filter: (posts.title like '第 10000 篇%')  (cost=2.76 rows=7) (actual time=0.00962..0.0113 rows=7 loops=1)
+    -> Covering index range scan on posts using idx_posts_title over ('第 10000 篇' <= title <= '第 10000 篇????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????????')  (cost=2.76 rows=7) (actual time=0.0085..0.00958 rows=7 loops=1)
 
 EXPLAIN
--> Filter: (posts.title like '%10000 篇%')  (cost=105881 rows=111206) (actual time=0.0319..221 rows=12 loops=1)
-    -> Covering index scan on posts using idx_posts_title  (cost=105881 rows=1e+6) (actual time=0.0238..145 rows=1.05e+6 loops=1)
+-> Filter: (posts.title like '%10000 篇%')  (cost=105889 rows=111332) (actual time=0.0314..235 rows=12 loops=1)
+    -> Covering index scan on posts using idx_posts_title  (cost=105889 rows=1e+6) (actual time=0.0231..161 rows=1.05e+6 loops=1)
 
 matched
 12
@@ -84,36 +84,36 @@ matched
 
 ===== 5. 深分页 vs keyset =====
 EXPLAIN
--> Limit/Offset: 20/900000 row(s)  (cost=86128 rows=20) (actual time=142..142 rows=20 loops=1)
-    -> Index scan on posts using PRIMARY  (cost=86128 rows=900020) (actual time=0.0325..126 rows=900020 loops=1)
+-> Limit/Offset: 20/900000 row(s)  (cost=85937 rows=20) (actual time=82.1..82.1 rows=20 loops=1)
+    -> Index scan on posts using PRIMARY  (cost=85937 rows=900020) (actual time=0.0275..66.7 rows=900020 loops=1)
 
 EXPLAIN
--> Limit: 20 row(s)  (cost=100325 rows=20) (actual time=0.0193..0.0216 rows=20 loops=1)
-    -> Filter: (posts.id > 900000)  (cost=100325 rows=500476) (actual time=0.0189..0.0206 rows=20 loops=1)
-        -> Index range scan on posts using PRIMARY over (900000 < id)  (cost=100325 rows=500476) (actual time=0.0182..0.0193 rows=20 loops=1)
+-> Limit: 20 row(s)  (cost=100439 rows=20) (actual time=0.0164..0.0185 rows=20 loops=1)
+    -> Filter: (posts.id > 900000)  (cost=100439 rows=501042) (actual time=0.0158..0.0172 rows=20 loops=1)
+        -> Index range scan on posts using PRIMARY over (900000 < id)  (cost=100439 rows=501042) (actual time=0.0151..0.016 rows=20 loops=1)
 
 
 
 ===== 6. JOIN / GROUP BY / 关注流 =====
 EXPLAIN
--> Limit: 10 row(s)  (actual time=94.2..94.2 rows=10 loops=1)
-    -> Sort: post_count DESC, limit input to 10 row(s) per chunk  (actual time=94.2..94.2 rows=10 loops=1)
-        -> Stream results  (cost=206200 rows=50046) (actual time=0.316..92.4 rows=50000 loops=1)
-            -> Group aggregate: count(0)  (cost=206200 rows=50046) (actual time=0.314..90 rows=50000 loops=1)
-                -> Covering index scan on posts using idx_posts_author_created  (cost=106105 rows=1e+6) (actual time=0.312..66.6 rows=1.05e+6 loops=1)
+-> Limit: 10 row(s)  (actual time=86.6..86.6 rows=10 loops=1)
+    -> Sort: post_count DESC, limit input to 10 row(s) per chunk  (actual time=86.6..86.6 rows=10 loops=1)
+        -> Stream results  (cost=206097 rows=49704) (actual time=0.22..85.1 rows=50000 loops=1)
+            -> Group aggregate: count(0)  (cost=206097 rows=49704) (actual time=0.218..82.9 rows=50000 loops=1)
+                -> Covering index scan on posts using idx_posts_author_created  (cost=105889 rows=1e+6) (actual time=0.216..59.9 rows=1.05e+6 loops=1)
 
 EXPLAIN
--> Limit: 20 row(s)  (actual time=3.92..3.92 rows=20 loops=1)
-    -> Sort: p.created_at DESC, limit input to 20 row(s) per chunk  (actual time=3.92..3.92 rows=20 loops=1)
-        -> Stream results  (cost=45.3 rows=60) (actual time=0.0817..0.53 rows=143 loops=1)
-            -> Nested loop inner join  (cost=45.3 rows=60) (actual time=0.0791..0.51 rows=143 loops=1)
-                -> Covering index lookup on f using uk_follows_pair (follower_id=1)  (cost=1.54 rows=6) (actual time=0.00433..0.00517 rows=6 loops=1)
-                -> Filter: (p.`status` = 1)  (cost=5.46 rows=10) (actual time=0.0275..0.0814 rows=23.8 loops=6)
-                    -> Index lookup on p using idx_posts_author_created (author_id=f.followee_id)  (cost=5.46 rows=20) (actual time=0.0272..0.0799 rows=23.8 loops=6)
+-> Limit: 20 row(s)  (actual time=0.262..0.263 rows=20 loops=1)
+    -> Sort: p.created_at DESC, limit input to 20 row(s) per chunk  (actual time=0.262..0.262 rows=20 loops=1)
+        -> Stream results  (cost=43.9 rows=60.5) (actual time=0.033..0.237 rows=143 loops=1)
+            -> Nested loop inner join  (cost=43.9 rows=60.5) (actual time=0.0308..0.222 rows=143 loops=1)
+                -> Covering index lookup on f using uk_follows_pair (follower_id=1)  (cost=1.54 rows=6) (actual time=0.00429..0.00471 rows=6 loops=1)
+                -> Filter: (p.`status` = 1)  (cost=5.21 rows=10.1) (actual time=0.0133..0.0347 rows=23.8 loops=6)
+                    -> Index lookup on p using idx_posts_author_created (author_id=f.followee_id)  (cost=5.21 rows=20.2) (actual time=0.0131..0.0336 rows=23.8 loops=6)
 
 EXPLAIN
--> Limit: 20 row(s)  (cost=68076 rows=20) (actual time=0.582..0.584 rows=20 loops=1)
-    -> Index lookup on posts using idx_posts_status_created (status=1) (reverse)  (cost=68076 rows=500476) (actual time=0.582..0.583 rows=20 loops=1)
+-> Limit: 20 row(s)  (cost=67144 rows=20) (actual time=0.288..0.29 rows=20 loops=1)
+    -> Index lookup on posts using idx_posts_status_created (status=1) (reverse)  (cost=67144 rows=501042) (actual time=0.287..0.289 rows=20 loops=1)
 
 
 
@@ -140,21 +140,22 @@ author_id	rn	id	title	created_at
 COUNT(*)
 7
 start_time	query_time	lock_time	rows_examined	rows_sent	sql_text
-2026-11-25 08:11:03.665127	00:00:00.364811	00:00:00.000001	1048576	1	SELECT COUNT(*) FROM posts WHERE content_md LIKE '%第 10000 篇%'
-2026-11-25 08:11:02.524623	00:00:00.221171	00:00:00.000000	1048576	1	EXPLAIN ANALYZE
+2026-12-03 09:42:39.953723	00:00:00.323977	00:00:00.000001	1048576	1	SELECT COUNT(*) FROM posts WHERE content_md LIKE '%第 10000 篇%'
+2026-12-03 09:42:38.910659	00:00:00.235521	00:00:00.000000	1048576	1	EXPLAIN ANALYZE
 SELECT id FROM posts WHERE title LIKE '%10000 篇%'
-2026-11-25 08:10:59.788621	00:00:00.478043	00:00:00.000002	1048576	1	EXPLAIN ANALYZE
-SELECT COUNT(*) FROM posts WHERE author_id = 12345
+2026-12-03 09:41:25.853691	00:00:00.267744	00:00:00.267509	1	0	UPDATE accounts SET balance = balance + 10 WHERE id = 2
+2026-12-03 09:41:25.850523	00:00:01.001670	00:00:00.000000	1	0	DO SLEEP(1)
+2026-12-03 09:41:25.585852	00:00:01.000358	00:00:00.000000	1	0	DO SLEEP(1)
 
 
 ===== 9. 索引统计 =====
 INDEX_NAME	SEQ_IN_INDEX	COLUMN_NAME	CARDINALITY	NON_UNIQUE
-idx_posts_author_created	1	author_id	50046	1
-idx_posts_author_created	2	created_at	513385	1
+idx_posts_author_created	1	author_id	49704	1
+idx_posts_author_created	2	created_at	521855	1
 idx_posts_status_created	1	status	1	1
-idx_posts_status_created	2	created_at	523744	1
-idx_posts_title	1	title	513080	1
-PRIMARY	1	id	1000953	0
+idx_posts_status_created	2	created_at	525128	1
+idx_posts_title	1	title	539591	1
+PRIMARY	1	id	1002085	0
 total_rows	distinct_authors	distinct_status	author_selectivity	status_selectivity
 1048576	50000	2	0.0477	0.0000
 table_name	index_name	size_mb
@@ -168,3 +169,25 @@ posts	idx_posts_status_created	22.5
 follows	PRIMARY	15.5
 follows	uk_follows_pair	13.5
 post_tags	PRIMARY	12.5
+
+
+===== 10. skip scan 与前导列基数 =====
+EXPLAIN
+-> Aggregate: count(0)  (cost=117473..117473 rows=1) (actual time=73.9..73.9 rows=1 loops=1)
+    -> Filter: (posts.created_at >= TIMESTAMP'2025-06-01 00:00:00')  (cost=0.252..84073 rows=333994) (actual time=0.0254..61.7 rows=603309 loops=1)
+        -> Covering index skip scan on posts using idx_posts_status_created over '2025-06-01 00:00:00' <= created_at  (cost=0.252..84073 rows=333994) (actual time=0.0227..38.1 rows=603309 loops=1)
+
+Table	Op	Msg_type	Msg_text
+pagehub.posts	analyze	status	OK
+EXPLAIN
+-> Aggregate: count(0)  (cost=139137 rows=1) (actual time=92.2..92.2 rows=1 loops=1)
+    -> Filter: (posts.created_at >= TIMESTAMP'2025-06-01 00:00:00')  (cost=105775 rows=333618) (actual time=0.0156..80.3 rows=603309 loops=1)
+        -> Covering index scan on posts using idx_posts_author_created  (cost=105775 rows=1e+6) (actual time=0.0143..46.7 rows=1.05e+6 loops=1)
+
+EXPLAIN
+-> Aggregate: count(0)  (cost=383762 rows=1) (actual time=89.8..89.8 rows=1 loops=1)
+    -> Filter: (posts.created_at >= TIMESTAMP'2025-06-01 00:00:00')  (cost=350400 rows=333618) (actual time=0.0134..78.8 rows=603309 loops=1)
+        -> Covering index scan on posts using idx_posts_author_created  (cost=350400 rows=1e+6) (actual time=0.0127..46 rows=1.05e+6 loops=1)
+
+Table	Op	Msg_type	Msg_text
+pagehub.posts	analyze	status	OK

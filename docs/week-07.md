@@ -916,12 +916,12 @@ RR 下，`SELECT ... FOR UPDATE` 不只会锁住「存在的行」，还会锁�
 ```text
 ===== REPEATABLE-READ：间隙锁 =====
 A 锁住了范围，count=0
-B 尝试插入 author_id=999（最多等 1 秒）...
+B 尝试插入 author_id=999999（最多等 1 秒）...
 ERROR 1205: Lock wait timeout exceeded
 
 ===== READ-COMMITTED：同样的 FOR UPDATE =====
 A 只锁住已存在的行，count=0
-B 尝试插入 author_id=999...
+B 尝试插入 author_id=999999...
 B 插入成功（RC 没有间隙锁）
 ```
 
@@ -1419,6 +1419,8 @@ cd labs/week07-mysql
 ```
 
 > 下面引用的是本机真实输出。你的机器上毫秒数会不同，但 `rows` 的数量级应该一致。如果 `rows` 也不一致，先检查数据量。
+>
+> 讲义里的数字来自 2026-11-25 的一次运行；2026-12-03 的复跑（含冷读/热读、高基数列 skip scan 实验）在 [`labs/week07-mysql/notes/experiments.md`](../labs/week07-mysql/notes/experiments.md)。两次的毫秒数不同，扫描行数一致。
 
 ### 8.1 无索引 vs 有索引
 
@@ -1683,19 +1685,19 @@ A 第二次 count: 0
 ```text
 ===== REPEATABLE-READ：间隙锁 =====
 A 锁住了范围，count=0
-B 尝试插入 author_id=999（最多等 1 秒）...
+B 尝试插入 author_id=999999（最多等 1 秒）...
 ERROR 1205 (HY000): Lock wait timeout exceeded; try restarting transaction
 B 插入失败：被间隙锁挡住
 
 ===== READ-COMMITTED：同样的 FOR UPDATE =====
 A 只锁住已存在的行，count=0
-B 尝试插入 author_id=999...
+B 尝试插入 author_id=999999...
 B 插入成功（RC 没有间隙锁）
 ```
 
 关键点：
 
-- `author_id=999` 一行都不存在，但 RR 仍然锁住了 `(?, 999)` 这个间隙；
+- `author_id=999999` 一行都不存在，但 RR 仍然锁住了 `(?, 999999)` 这个间隙；
 - 因此 B 的 `INSERT` 被挡住，1 秒后报 `1205`；
 - RC 只锁存在的行，不锁间隙，所以插入成功。
 

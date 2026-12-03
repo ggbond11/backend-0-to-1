@@ -1,0 +1,19 @@
+EXPLAIN
+-> Aggregate: count(0)  (cost=117340..117340 rows=1) (actual time=98.5..98.5 rows=1 loops=1)
+    -> Filter: (posts.created_at >= TIMESTAMP'2025-06-01 00:00:00')  (cost=0.252..83979 rows=333617) (actual time=0.344..87 rows=603309 loops=1)
+        -> Covering index skip scan on posts using idx_posts_status_created over '2025-06-01 00:00:00' <= created_at  (cost=0.252..83979 rows=333617) (actual time=0.333..63.8 rows=603309 loops=1)
+
+Table	Op	Msg_type	Msg_text
+pagehub.posts	analyze	status	OK
+EXPLAIN
+-> Aggregate: count(0)  (cost=139137 rows=1) (actual time=95.5..95.5 rows=1 loops=1)
+    -> Filter: (posts.created_at >= TIMESTAMP'2025-06-01 00:00:00')  (cost=105775 rows=333618) (actual time=0.0439..83.9 rows=603309 loops=1)
+        -> Covering index scan on posts using idx_posts_author_created  (cost=105775 rows=1e+6) (actual time=0.037..50.9 rows=1.05e+6 loops=1)
+
+EXPLAIN
+-> Aggregate: count(0)  (cost=383762 rows=1) (actual time=88.4..88.4 rows=1 loops=1)
+    -> Filter: (posts.created_at >= TIMESTAMP'2025-06-01 00:00:00')  (cost=350400 rows=333618) (actual time=0.00958..77.5 rows=603309 loops=1)
+        -> Covering index scan on posts using idx_posts_author_created  (cost=350400 rows=1e+6) (actual time=0.00892..45 rows=1.05e+6 loops=1)
+
+Table	Op	Msg_type	Msg_text
+pagehub.posts	analyze	status	OK

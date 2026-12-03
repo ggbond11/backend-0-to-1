@@ -42,3 +42,6 @@ $MYSQL < queries/10-slow-log.sql
 
 section "9. 索引统计"
 $MYSQL < queries/11-index-stats.sql
+
+section "10. skip scan 与前导列基数"
+$MYSQL < queries/12-skip-scan.sql

@@ -70,6 +70,7 @@ docker compose exec -e MYSQL_PWD=pagehub mysql mysql -uroot pagehub
 | `queries/09-window.sql` | 窗口函数 |
 | `queries/10-slow-log.sql` | 慢查询日志 |
 | `queries/11-index-stats.sql` | 索引基数与体积 |
+| `queries/12-skip-scan.sql` | skip scan 与前导列基数 |
 
 一键跑索引实验：
 
@@ -84,7 +85,7 @@ docker compose exec -e MYSQL_PWD=pagehub mysql mysql -uroot pagehub
 ./scripts/run-deadlock.sh
 ```
 
-> 事务脚本会临时改动 `accounts` 和 `author_id = 999` 的数据，脚本结束会自己复原。
+> 事务脚本会临时改动 `accounts` 和 `author_id = 999999` 的数据，脚本结束会自己复原。
 
 ## 已记录的结果
 
@@ -92,14 +93,15 @@ docker compose exec -e MYSQL_PWD=pagehub mysql mysql -uroot pagehub
 - [`notes/index-experiments-raw.txt`](notes/index-experiments-raw.txt)：索引 / EXPLAIN 原始输出
 - [`notes/isolation-raw.txt`](notes/isolation-raw.txt)：RC vs RR、间隙锁原始输出
 - [`notes/deadlock-raw.txt`](notes/deadlock-raw.txt)：死锁 + `INNODB STATUS` 原始输出
+- [`notes/skip-scan-raw.txt`](notes/skip-scan-raw.txt)：低基数 vs 高基数前导列的 skip scan 对比
 
-三个最能说明问题的数字：
+三个最能说明问题的对比（12-03 复跑，毫秒数为多次测量区间）：
 
 | 对比 | 结果 |
 |---|---|
-| 无索引 vs 有索引（`author_id=12345`） | 扫 1,048,576 行 / 476ms → 扫 19 行 / 0.018ms |
-| 覆盖索引 vs 回表（2 万行） | 3.2ms → 65.8ms |
-| OFFSET 900000 vs keyset | 142ms / 900,020 行 → 0.022ms / 20 行 |
+| 无索引 vs 有索引（`author_id=12345`） | 扫 1,048,576 行 / 96–160ms（冷读 573ms）→ 扫 19 行 / 0.01ms |
+| 覆盖索引 vs 回表（2 万行） | 3.5–3.8ms → 20–57ms |
+| OFFSET 900000 vs keyset | 82–102ms / 900,020 行 → 0.02ms / 20 行 |
 
 ## 常用排查
 

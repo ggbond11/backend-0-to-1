@@ -15,41 +15,41 @@ B: 锁 id=2 -> 等 1s -> 锁 id=1
 最近一次死锁：
 LATEST DETECTED DEADLOCK
 ------------------------
-2026-11-25 08:12:43 281472124317440
+2026-12-03 09:41:25 281472451407616
 *** (1) TRANSACTION:
-TRANSACTION 2197, ACTIVE 1 sec starting index read
+TRANSACTION 2652, ACTIVE 1 sec starting index read
 mysql tables in use 1, locked 1
 LOCK WAIT 3 lock struct(s), heap size 1128, 2 row lock(s), undo log entries 1
-MySQL thread id 71, OS thread handle 281472965791488, query id 370 localhost root updating
+MySQL thread id 58, OS thread handle 281472432267008, query id 320 localhost root updating
 UPDATE accounts SET balance = balance + 10 WHERE id = 2
 
 *** (1) HOLDS THE LOCK(S):
-RECORD LOCKS space id 10 page no 4 n bits 72 index PRIMARY of table `pagehub`.`accounts` trx id 2197 lock_mode X locks rec but not gap
+RECORD LOCKS space id 10 page no 4 n bits 72 index PRIMARY of table `pagehub`.`accounts` trx id 2652 lock_mode X locks rec but not gap
 Record lock, heap no 2 PHYSICAL RECORD: n_fields 5; compact format; info bits 0
  0: len 8; hex 0000000000000001; asc         ;;
- 1: len 6; hex 000000000895; asc       ;;
- 2: len 7; hex 010000011f0741; asc       A;;
+ 1: len 6; hex 000000000a5c; asc      \;;
+ 2: len 7; hex 01000001170151; asc       Q;;
  3: len 8; hex 0000000000000001; asc         ;;
  4: len 8; hex 80000000000003f2; asc         ;;
 
 
 *** (1) WAITING FOR THIS LOCK TO BE GRANTED:
-RECORD LOCKS space id 10 page no 4 n bits 72 index PRIMARY of table `pagehub`.`accounts` trx id 2197 lock_mode X locks rec but not gap waiting
+RECORD LOCKS space id 10 page no 4 n bits 72 index PRIMARY of table `pagehub`.`accounts` trx id 2652 lock_mode X locks rec but not gap waiting
 Record lock, heap no 3 PHYSICAL RECORD: n_fields 5; compact format; info bits 0
  0: len 8; hex 0000000000000002; asc         ;;
- 1: len 6; hex 000000000896; asc       ;;
- 2: len 7; hex 02000000a20151; asc       Q;;
+ 1: len 6; hex 000000000a5d; asc      ];;
+ 2: len 7; hex 02000001210640; asc     ! @;;
  3: len 8; hex 0000000000000002; asc         ;;
  4: len 8; hex 80000000000003f2; asc         ;;
 
 
 *** (2) TRANSACTION:
-TRANSACTION 2198, ACTIVE 1 sec starting index read
+TRANSACTION 2653, ACTIVE 1 sec starting index read
 mysql tables in use 1, locked 1
 LOCK WAIT 3 lock struct(s), heap size 1128, 2 row lock(s), undo log entries 1
-MySQL thread id 72, OS thread handle 281472964673280, query id 373 localhost root updating
+MySQL thread id 59, OS thread handle 281472433385216, query id 321 localhost root updating
 UPDATE accounts SET balance = balance + 10 WHERE id = 1
 
 *** (2) HOLDS THE LOCK(S):
-RECORD LOCKS space id 10 page no 4 n bits 72 index PRIMARY of table `pagehub`.`accounts` trx id 2198 lock_mode X locks rec but not gap
+RECORD LOCKS space id 10 page no 4 n bits 72 index PRIMARY of table `pagehub`.`accounts` trx id 2653 lock_mode X locks rec but not gap
 Record lock, heap no 3 PHYSICAL RECORD: n_fields 5; compact format; info bits 0
