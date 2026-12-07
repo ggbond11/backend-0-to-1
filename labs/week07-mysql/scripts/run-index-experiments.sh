@@ -45,3 +45,6 @@ $MYSQL < queries/11-index-stats.sql
 
 section "10. skip scan 与前导列基数"
 $MYSQL < queries/12-skip-scan.sql
+
+section "11. 恢复全部生产索引"
+$MYSQL < queries/13-restore-indexes.sql

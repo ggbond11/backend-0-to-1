@@ -15,6 +15,8 @@
 
 **冷读怎么测**：先 `ALTER TABLE ... DROP INDEX` 删掉二级索引，再 `docker compose restart mysql`，让 InnoDB Buffer Pool 清空；重启后的第一条查询记为冷读。之后连续跑 4 次，取稳定值作为热读。
 
+**索引怎么恢复**：`run-index-experiments.sh` 开头会删掉**所有**二级索引，结尾执行 `queries/13-restore-indexes.sql` 幂等加回来（posts / comments / post_likes / follows / notifications）。如果中途 Ctrl-C，手动跑一次这个脚本，否则 comments、follows、notifications 的查询会退化成全表扫描。
+
 > 注意：这只清空了 InnoDB 的 Buffer Pool，Docker VM 的 OS page cache 可能还是热的。所以这里的「冷读 573ms」不是真正的磁盘冷读；第一次灌完数据时我见过 2.2s。
 
 ---

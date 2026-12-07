@@ -60,7 +60,7 @@ docker compose exec -e MYSQL_PWD=pagehub mysql mysql -uroot pagehub
 |---|---|
 | `queries/00-drop-indexes.sql` | 删掉所有二级索引，回到基线 |
 | `queries/01-full-scan.sql` | 无索引全表扫描 |
-| `queries/02-add-index.sql` | 建回生产索引 |
+| `queries/02-add-index.sql` | 建回 posts 的三个索引（实验 1 用） |
 | `queries/03-index-scan.sql` | 同一查询走索引 |
 | `queries/04-covering-index.sql` | 覆盖索引 vs 回表 |
 | `queries/05-leftmost-prefix.sql` | 联合索引最左前缀 |
@@ -71,12 +71,15 @@ docker compose exec -e MYSQL_PWD=pagehub mysql mysql -uroot pagehub
 | `queries/10-slow-log.sql` | 慢查询日志 |
 | `queries/11-index-stats.sql` | 索引基数与体积 |
 | `queries/12-skip-scan.sql` | skip scan 与前导列基数 |
+| `queries/13-restore-indexes.sql` | 幂等恢复全部生产索引（脚本收尾用） |
 
 一键跑索引实验：
 
 ```bash
 ./scripts/run-index-experiments.sh | tee notes/index-experiments-raw.txt
 ```
+
+> 脚本开头会删掉**所有**二级索引，结尾用 `queries/13-restore-indexes.sql` 幂等加回来。中途 Ctrl-C 后，手动执行 `./mysql.sh < queries/13-restore-indexes.sql`，否则 comments / follows / notifications 会一直裸奔。
 
 两个会话的事务实验：
 
@@ -94,6 +97,7 @@ docker compose exec -e MYSQL_PWD=pagehub mysql mysql -uroot pagehub
 - [`notes/isolation-raw.txt`](notes/isolation-raw.txt)：RC vs RR、间隙锁原始输出
 - [`notes/deadlock-raw.txt`](notes/deadlock-raw.txt)：死锁 + `INNODB STATUS` 原始输出
 - [`notes/skip-scan-raw.txt`](notes/skip-scan-raw.txt)：低基数 vs 高基数前导列的 skip scan 对比
+- [`../../docs/week-07-homework.md`](../../docs/week-07-homework.md)：20 条 SQL + ER 图 + 10 道自测答案 + 300 字总结
 
 三个最能说明问题的对比（12-03 复跑，毫秒数为多次测量区间）：
 

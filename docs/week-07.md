@@ -1960,10 +1960,12 @@ if (likeMapper.find(userId, postId) == null) {
 
 ### 10.3 必须能写
 
-- [ ] 20 条 PageHub 常用 SQL（不看讲义）；
-- [ ] 一张 ER 图（9 张表）；
-- [ ] 一份 `notes/experiments.md`，包含你的机器上的真实输出；
-- [ ] 一段 300 字总结：这周最反直觉的一个发现。
+- [x] 20 条 PageHub 常用 SQL（不看讲义）；
+- [x] 一张 ER 图（9 张表）；
+- [x] 一份 `notes/experiments.md`，包含你的机器上的真实输出；
+- [x] 一段 300 字总结：这周最反直觉的一个发现。
+
+> 已完成：[`week-07-homework.md`](week-07-homework.md)（20 条 SQL + ER 图 + 10 道自测答案 + 300 字总结）。
 
 ### 10.4 自测题
 
@@ -1978,7 +1980,7 @@ if (likeMapper.find(userId, postId) == null) {
 9. 为什么长事务会导致 undo 表空间膨胀？
 10. `EXPLAIN` 的 `rows` 和 `EXPLAIN ANALYZE` 的 `actual rows` 不一致，说明什么？
 
-答案都能在前面的章节里找到。如果有一题卡住，回到对应小节重读，不要背结论。
+答案都能在前面的章节里找到。如果有一题卡住，回到对应小节重读，不要背结论。我的答案在 [`week-07-homework.md`](week-07-homework.md) 第 3 节。
 
 ---
 
@@ -2118,14 +2120,24 @@ labs/week07-mysql/
 │   ├── 08-join-groupby.sql
 │   ├── 09-window.sql
 │   ├── 10-slow-log.sql
-│   └── 11-index-stats.sql
+│   ├── 11-index-stats.sql
+│   ├── 12-skip-scan.sql
+│   └── 13-restore-indexes.sql
 ├── scripts/
 │   ├── run-index-experiments.sh
 │   ├── run-isolation.sh
 │   └── run-deadlock.sh
 └── notes/
     ├── index-experiments-raw.txt    ← 原始输出
+    ├── skip-scan-raw.txt            ← 高基数前导列对比
     └── experiments.md               ← 整理后的结论
+
+docs/week-07-homework.md             ← 20 SQL + ER 图 + 自测 + 总结
+docs/content/week-07-draft.md        ← 公众号草稿
+docs/content/week-07-xhs-01.md       ← 小红书 1
+docs/content/week-07-xhs-02.md       ← 小红书 2
+docs/content/images/cover.png        ← 公众号封面
+docs/content/images/lookup.png       ← 回表示意图
 ```
 
 下一步：

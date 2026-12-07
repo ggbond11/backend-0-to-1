@@ -1,8 +1,9 @@
 # W7 公众号草稿：索引为什么是 B+ 树
 
-> 状态：初稿，待配图、待补仓库链接
+> 状态：封面与回表图已生成，待排版、待补仓库链接
 > 目标字数：约 3500 字（正文约 2400 汉字 + 代码块与表格）
 > 素材来源：`docs/week-07.md` 第 4 节、`labs/week07-mysql/notes/experiments.md`、12 组真实实验输出
+> 已出图：[`images/cover.png`](images/cover.png)、[`images/lookup.png`](images/lookup.png)（源文件 `images/render.py`）
 > 发布提醒：公众号不渲染 Markdown 表格与 Mermaid。正文里的 7 张配图、3 张表格要转成图片；数字以 2026-12-03 复跑为准，毫秒数写区间。
 
 ---
@@ -23,14 +24,20 @@
 
 | 图 | 内容 | 来源 |
 |---|---|---|
-| 封面 | 左边 `rows=1,048,576`，右边 `rows=19`，中间一个索引 | Figma / Excalidraw |
+| 封面 | 左边 `rows=1,048,576`，右边 `rows=19`，中间一个索引 | ✅ `images/cover.png` |
 | 图 1 | 16KB 页与 B+ 树三层结构 | 正文「一棵树长什么样」 |
 | 图 2 | 聚簇索引叶子存整行 vs 二级索引叶子存主键 | 正文「两张表」 |
-| 图 3 | 二级索引 → 主键 → 聚簇索引的回表路径 | Mermaid 转图 |
+| 图 3 | 二级索引 → 主键 → 聚簇索引的回表路径 | ✅ `images/lookup.png` |
 | 图 4 | 无索引 vs 有索引的 EXPLAIN ANALYZE 对比 | 终端截图 + 标注 |
 | 图 5 | 最左前缀四组条件的执行计划表 | 表格转图 |
 | 图 6 | 深分页 OFFSET vs keyset 的扫描行数 | 表格转图 |
 | 图 7（可选） | 三个二级索引的体积占比 | 表格转图 |
+
+## 已出图
+
+![W7 公众号封面](images/cover.png)
+
+![回表示意](images/lookup.png)
 
 ---
 
@@ -147,6 +154,8 @@ flowchart LR
     A[二级索引<br/>author_id=12345] -->|拿到 id=900,1200,1500...| B[聚簇索引<br/>按 id 查]
     B --> C[取出整行]
 ```
+
+![回表示意图](images/lookup.png)
 
 第二次查找就叫**回表**。
 
